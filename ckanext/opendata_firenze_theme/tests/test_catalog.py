@@ -340,6 +340,101 @@ def test_catalog_pager_reads_real_ckan_page(with_plugins, app):
 
 
 @pytest.mark.ckan_config("ckan.plugins", PLUGIN)
+def test_catalog_hides_series_tags_and_resource_license_facets(with_plugins, with_request_context):
+    """Serie, Parole chiave e licenze risorse non compaiono nella barra."""
+    from ckanext.opendata_firenze_theme import helpers
+
+    facets = {
+        "odf_series": {
+            "title": "odf_series",
+            "items": [{"name": "S1", "display_name": "S1", "count": 2}],
+        },
+        "tags": {
+            "title": "tags",
+            "items": [{"name": "aria", "display_name": "aria", "count": 1}],
+        },
+        "resource_license_it": {
+            "title": "resource_license_it",
+            "items": [{"name": "CC-BY", "display_name": "CC-BY", "count": 1}],
+        },
+        "res_format": {
+            "title": "res_format",
+            "items": [{"name": "CSV", "display_name": "CSV", "count": 5}],
+        },
+    }
+    groups = helpers.odf_facet_groups(facets)["groups"]
+    assert [group["name"] for group in groups] == ["res_format"]
+
+
+@pytest.mark.ckan_config("ckan.plugins", PLUGIN)
+def test_catalog_hidden_facet_active_stays_in_applied(with_plugins, app):
+    """Una faccetta nascosta ma attiva resta nei filtri attivi rimovibili."""
+    from ckanext.opendata_firenze_theme import helpers
+
+    facets = {
+        "odf_series": {
+            "title": "odf_series",
+            "items": [{"name": "S1", "display_name": "S1", "count": 2}],
+        },
+        "res_format": {
+            "title": "res_format",
+            "items": [{"name": "CSV", "display_name": "CSV", "count": 5}],
+        },
+    }
+    with app.flask_app.test_request_context("/dataset?odf_series=S1"):
+        data = helpers.odf_facet_groups(facets)
+    assert [group["name"] for group in data["groups"]] == ["res_format"]
+    assert data["active"] is True
+    assert data["applied"] == [
+        {"facet": "odf_series", "label": "Serie", "value": "S1", "display_name": "S1"}
+    ]
+
+
+@pytest.mark.ckan_config("ckan.plugins", PLUGIN)
+def test_catalog_hidden_facet_active_renders_chip(with_plugins, app):
+    """Il template mostra chip e "Cancella tutto" anche per la serie filtrata."""
+    from flask import render_template_string
+
+    facets = {
+        "odf_series": {
+            "title": "odf_series",
+            "items": [{"name": "S1", "display_name": "S1", "count": 2}],
+        }
+    }
+    src = "{% include 'snippets/opendata_firenze_theme/catalog/facets.html' %}"
+    with app.flask_app.test_request_context("/dataset?odf_series=S1"):
+        html = render_template_string(src, search_facets=facets, q="", sort_by_selected="")
+    assert "Serie: S1" in html
+    assert "rtt-facets__chip" in html
+    assert "rtt-facets__clear" in html
+    # La faccetta non ha il trigger nella barra.
+    assert "rtt-facet__trigger" not in html
+
+
+@pytest.mark.ckan_config("ckan.plugins", PLUGIN)
+def test_catalog_hidden_resource_license_chip_label(with_plugins, app):
+    """Il chip di una licenza risorsa attiva usa un'etichetta italiana."""
+    from ckanext.opendata_firenze_theme import helpers
+
+    facets = {
+        "resource_license_it": {
+            "title": "resource_license_it",
+            "items": [{"name": "CC-BY", "display_name": "CC-BY", "count": 3}],
+        }
+    }
+    with app.flask_app.test_request_context("/dataset?resource_license_it=CC-BY"):
+        data = helpers.odf_facet_groups(facets)
+    assert data["applied"] == [
+        {
+            "facet": "resource_license_it",
+            "label": "Licenza della risorsa",
+            "value": "CC-BY",
+            "display_name": "CC-BY",
+        }
+    ]
+
+
+@pytest.mark.ckan_config("ckan.plugins", PLUGIN)
 def test_catalog_feature_facet_labels(with_plugins, with_request_context):
     """La faccetta `odf_features` si mostra come "Caratteristiche", con etichette italiane."""
     from ckanext.opendata_firenze_theme import helpers

@@ -81,3 +81,27 @@ def test_facet_table_is_the_single_source(with_plugins):
         query.LOD,
     }
     assert query.FACET_ORDER.index(query.FEATURES) < query.FACET_ORDER.index(query.SERIES)
+
+
+@pytest.mark.ckan_config("ckan.plugins", PLUGIN)
+def test_hidden_facets(with_plugins):
+    """Serie, Parole chiave e licenze risorse non si mostrano in catalogo."""
+    from ckanext.opendata_firenze_theme.helpers import query
+
+    assert query.hidden_facet(query.SERIES)
+    assert query.hidden_facet("tags")
+    assert query.hidden_facet("resource_license_it")
+    assert query.hidden_facet("resource_license_en")
+    assert not query.hidden_facet(query.RES_FORMAT)
+    assert not query.hidden_facet(query.FEATURES)
+
+
+@pytest.mark.ckan_config("ckan.plugins", PLUGIN)
+def test_facet_label_for_dynamic_families(with_plugins, with_request_context):
+    """Le licenze delle risorse hanno un'etichetta italiana, non il nome tecnico."""
+    from ckanext.opendata_firenze_theme.helpers import query
+
+    assert query.facet_label("resource_license_it") == "Licenza della risorsa"
+    assert query.facet_label("resource_license_en") == "Licenza della risorsa"
+    assert query.facet_label("tags") == "Parole chiave"
+    assert query.facet_label("sconosciuta", "Fallback") == "Fallback"

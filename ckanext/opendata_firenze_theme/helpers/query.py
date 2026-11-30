@@ -70,6 +70,28 @@ EXTRA_FACETS = tuple(
     (facet["name"], facet["label"]) for facet in FACET_TABLE if "insert_after" in facet
 )
 
+# Faccette che restano nella risposta di Solr ma non si mostrano in catalogo.
+# `odf_series` serve al conteggio sulle card ("Serie · N dataset"), `tags` e le
+# licenze delle risorse non hanno un posto nel mockup.
+HIDDEN_FACETS = frozenset(("tags", SERIES))
+RESOURCE_LICENSE_PREFIX = "resource_license_"
+RESOURCE_LICENSE_LABEL = "Licenza della risorsa"
+
+
+def hidden_facet(name):
+    """True se la faccetta non va mostrata nella barra del catalogo."""
+    return name in HIDDEN_FACETS or str(name).startswith(RESOURCE_LICENSE_PREFIX)
+
+
+def facet_label(name, default=None):
+    """Etichetta della faccetta, anche per le famiglie con suffisso di lingua."""
+    if str(name).startswith(RESOURCE_LICENSE_PREFIX):
+        return toolkit._(RESOURCE_LICENSE_LABEL)
+    label = FACET_LABELS.get(name)
+    if label:
+        return toolkit._(label)
+    return default if default is not None else name
+
 
 def fuzzy_query(query):
     """Query eDisMax fuzzy per una ricerca semplice, o None.

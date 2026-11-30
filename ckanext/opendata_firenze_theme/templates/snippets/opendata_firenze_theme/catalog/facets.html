@@ -62,12 +62,8 @@
   {% if facet_data.active %}
   <div class="rtt-facets__applied">
     <span class="rtt-facets__applied-label">{{ _('Filtri attivi:') }}</span>
-    {% for group in groups %}
-    {% for item in group.entries %}
-    {% if item.active %}
-    <span class="rtt-facets__chip">{{ group.label }}: {{ item.display_name }}<a class="rtt-facets__remove" href="{{ h.remove_url_param(group.name, item.name) }}" aria-label="{{ _('Rimuovi filtro') }}: {{ item.display_name }}">{{ icon('close', 16) }}</a></span>
-    {% endif %}
-    {% endfor %}
+    {% for item in facet_data.applied %}
+    <span class="rtt-facets__chip">{{ item.label }}: {{ item.display_name }}<a class="rtt-facets__remove" href="{{ h.remove_url_param(item.facet, item.value) }}" aria-label="{{ _('Rimuovi filtro') }}: {{ item.display_name }}">{{ icon('close', 16) }}</a></span>
     {% endfor %}
     <a class="rtt-facets__clear" href="{{ h.url_for('dataset.search', q=q) if q else h.url_for('dataset.search') }}">{{ _('Cancella tutto') }}</a>
   </div>

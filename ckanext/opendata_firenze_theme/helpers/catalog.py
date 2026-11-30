@@ -107,7 +107,6 @@ def odf_active_filters():
     """
     from flask import request
 
-    labels = query.facet_labels()
     themes = dict(THEMES)
     feature_labels = query.feature_labels()
     skip = {"q", "sort", "page"}
@@ -120,7 +119,12 @@ def odf_active_filters():
         else:
             display = themes.get(value, value) if name in (query.THEME_ALT, query.THEME) else value
         chips.append(
-            {"name": name, "label": labels.get(name, name), "value": value, "display": display}
+            {
+                "name": name,
+                "label": query.facet_label(name, name),
+                "value": value,
+                "display": display,
+            }
         )
     return chips
 
@@ -130,21 +134,21 @@ def odf_facet_groups(facets):
 
     Deduplica i gruppi con la stessa etichetta (`theme`/`dcat_theme`), li ordina
     secondo `FACET_ORDER` (poi gli eventuali altri) e calcola le voci attive.
-    Ritorna `{'groups': [{'name', 'label', 'items', 'selected'}], 'active': bool}`.
+    Ritorna `{'groups': [...], 'applied': [...], 'active': bool}`.
     """
     if not facets:
-        return {"groups": [], "active": False}
-    labels = query.facet_labels()
+        return {"groups": [], "applied": [], "active": False}
     seen = set()
     names = []
     for name in facets:
-        label = labels.get(name, facets[name]["title"])
+        label = query.facet_label(name, facets[name]["title"])
         if label not in seen:
             seen.add(label)
             names.append(name)
     ordered = [name for name in FACET_ORDER if name in names]
     ordered += [name for name in names if name not in ordered]
     groups = []
+    applied = []
     active = False
     for name in ordered:
         # Il formato è un elenco chiuso e corto: mostra tutti i valori restituiti
@@ -156,21 +160,35 @@ def odf_facet_groups(facets):
         items = ckan_h.get_facet_items_dict(name, facets, limit=limit)
         if not items:
             continue
+        label = query.facet_label(name, facets[name]["title"])
         if name == query.FEATURES:
             feature_labels = query.feature_labels()
             for item in items:
                 item["display_name"] = feature_labels.get(item["name"], item["display_name"])
-        selected = len([item for item in items if item.get("active")])
+        selected = [item for item in items if item.get("active")]
         active = active or bool(selected)
+        # I chip dei filtri attivi comprendono anche le faccette nascoste dalla
+        # barra (es. "Serie"): il filtro resta visibile e rimovibile.
+        applied.extend(
+            {
+                "facet": name,
+                "label": label,
+                "value": item["name"],
+                "display_name": item["display_name"],
+            }
+            for item in selected
+        )
+        if query.hidden_facet(name):
+            continue
         groups.append(
             {
                 "name": name,
-                "label": labels.get(name, facets[name]["title"]),
+                "label": label,
                 "entries": items,
-                "selected": selected,
+                "selected": len(selected),
             }
         )
-    return {"groups": groups, "active": active}
+    return {"groups": groups, "applied": applied, "active": active}
 
 
 # Nomi esposti ai template (`h.<nome>`); il registro in __init__ è
