@@ -29,6 +29,7 @@ CHAPTER = "extras_capitolo"
 THEME = "dcat_theme"
 THEME_ALT = "theme"
 RES_FORMAT = "res_format"
+PUBLISHER = "publisher_name"
 
 # Valori del campo `odf_features` (vedi `helpers.dataset.odf_index_features`).
 GEO = "geo"
@@ -36,8 +37,9 @@ ALPHANUMERIC = "alfanumerico"
 LOD = "lod"
 HVD = "hvd"
 
-# Faccetta dopo cui il tema inserisce i propri gruppi (mockup).
-FACET_ANCHOR = "organization"
+# Faccetta dopo cui il tema inserisce i propri gruppi (mockup). "Chi pubblica"
+# è l'editore DCAT (`publisher_name`), non l'organizzazione CKAN.
+FACET_ANCHOR = PUBLISHER
 
 # Una sola tabella del vocabolario: campo, etichetta, ordine e (solo per le
 # faccette aggiunte dal tema) la faccetta dopo cui inserirla. Le mappe derivate
@@ -47,7 +49,7 @@ FACET_TABLE = (
     {"name": THEME_ALT, "label": "Temi", "order": 1},
     {"name": RES_FORMAT, "label": "Formato dei file", "order": 2},
     {"name": "frequency", "label": "Aggiornamento", "order": 3},
-    {"name": FACET_ANCHOR, "label": "Chi pubblica", "order": 4},
+    {"name": PUBLISHER, "label": "Chi pubblica", "order": 4},
     {"name": FEATURES, "label": "Caratteristiche", "order": 5, "insert_after": FACET_ANCHOR},
     {"name": SERIES, "label": "Serie", "order": 6, "insert_after": FACET_ANCHOR},
     {"name": "spatial", "label": "Classificazione geografica", "order": 7},
@@ -72,10 +74,13 @@ EXTRA_FACETS = tuple(
 
 # Faccette che restano nella risposta di Solr ma non si mostrano in catalogo.
 # `odf_series` serve al conteggio sulle card ("Serie · N dataset"), `tags` e le
-# licenze delle risorse non hanno un posto nel mockup.
-HIDDEN_FACETS = frozenset(("tags", SERIES))
+# licenze delle risorse non hanno un posto nel mockup. `organization` resta
+# nella richiesta per non perdere i vecchi filtri `?organization=...` (chip
+# nei filtri attivi), ma la barra mostra `publisher_name`.
+HIDDEN_FACETS = frozenset(("tags", SERIES, "organization"))
 RESOURCE_LICENSE_PREFIX = "resource_license_"
 RESOURCE_LICENSE_LABEL = "Licenza della risorsa"
+LEGACY_FACET_LABELS = {"organization": "Organizzazione"}
 
 
 def hidden_facet(name):
@@ -87,7 +92,7 @@ def facet_label(name, default=None):
     """Etichetta della faccetta, anche per le famiglie con suffisso di lingua."""
     if str(name).startswith(RESOURCE_LICENSE_PREFIX):
         return toolkit._(RESOURCE_LICENSE_LABEL)
-    label = FACET_LABELS.get(name)
+    label = FACET_LABELS.get(name) or LEGACY_FACET_LABELS.get(name)
     if label:
         return toolkit._(label)
     return default if default is not None else name
@@ -184,18 +189,25 @@ def feature_labels():
 
 
 def dataset_facets(facets_dict):
-    """Faccette del catalogo con i gruppi del tema dopo "Chi pubblica".
+    """Faccette del catalogo con "Chi pubblica" = editore DCAT.
 
-    `odf_features` ("Caratteristiche") e `odf_series` ("Serie") sono aggiunti
-    anche se la faccetta di ancoraggio non c'è: il catalogo deve mostrarli
-    comunque.
+    `organization` resta nella richiesta (nascosta in UI) per continuare a
+    mostrare i chip dei vecchi filtri `?organization=...`; la barra usa
+    `publisher_name`. `odf_features` ("Caratteristiche") e `odf_series`
+    ("Serie") sono aggiunti anche se la faccetta di ancoraggio non c'è: il
+    catalogo deve mostrarli comunque.
     """
     facets = type(facets_dict)()
     for key, value in facets_dict.items():
         facets[key] = value
-        if key == FACET_ANCHOR:
+        if key == "organization":
+            facets[PUBLISHER] = toolkit._("Chi pubblica")
             for field, label in EXTRA_FACETS:
                 facets[field] = toolkit._(label)
+        elif key == FACET_ANCHOR:
+            for field, label in EXTRA_FACETS:
+                facets[field] = toolkit._(label)
+    facets.setdefault(PUBLISHER, toolkit._("Chi pubblica"))
     for field, label in EXTRA_FACETS:
         facets.setdefault(field, toolkit._(label))
     return facets

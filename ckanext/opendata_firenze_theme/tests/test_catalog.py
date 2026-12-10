@@ -228,9 +228,11 @@ def test_catalog_facets_tutti_and_single_open(with_plugins, app):
         }
     }
     one = {
-        "organization": {
-            "title": "organization",
-            "items": [{"name": "org", "display_name": "Org", "count": 1}],
+        "publisher_name": {
+            "title": "publisher_name",
+            "items": [
+                {"name": "Comune di Firenze", "display_name": "Comune di Firenze", "count": 1}
+            ],
         }
     }
     with app.flask_app.test_request_context("/dataset"):
@@ -431,6 +433,28 @@ def test_catalog_hidden_resource_license_chip_label(with_plugins, app):
             "value": "CC-BY",
             "display_name": "CC-BY",
         }
+    ]
+
+
+@pytest.mark.ckan_config("ckan.plugins", PLUGIN)
+def test_catalog_frequency_facet_labels(with_plugins, with_request_context):
+    """La faccetta frequenza mostra le etichette italiane, non i codici EU."""
+    from ckanext.opendata_firenze_theme import helpers
+
+    facets = {
+        "frequency": {
+            "title": "frequency",
+            "items": [
+                {"name": "NOT_PLANNED", "display_name": "NOT_PLANNED", "count": 5},
+                {"name": "AS_NEEDED", "display_name": "AS_NEEDED", "count": 2},
+            ],
+        }
+    }
+    groups = helpers.odf_facet_groups(facets)["groups"]
+    group = [g for g in groups if g["name"] == "frequency"][0]
+    assert sorted(entry["display_name"] for entry in group["entries"]) == [
+        "non pianificata",
+        "quando necessario",
     ]
 
 

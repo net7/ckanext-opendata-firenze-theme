@@ -33,12 +33,20 @@ def test_hide_revisions_bypass_when_explicit(with_plugins):
 
 
 @pytest.mark.ckan_config("ckan.plugins", PLUGIN)
-def test_dataset_facets_inserts_after_organization(with_plugins, with_request_context):
-    """Le faccette del tema stanno subito dopo "Chi pubblica"."""
+def test_dataset_facets_use_publisher_for_chi_pubblica(with_plugins, with_request_context):
+    """Le faccette del tema stanno subito dopo l'editore DCAT "Chi pubblica"."""
     from ckanext.opendata_firenze_theme.helpers import query
 
-    got = query.dataset_facets({"theme": "Temi", "organization": "Chi pubblica", "tags": "Tags"})
-    assert list(got) == ["theme", "organization", "odf_features", "odf_series", "tags"]
+    got = query.dataset_facets({"theme": "Temi", "organization": "Organizzazioni", "tags": "Tags"})
+    assert list(got) == [
+        "theme",
+        "organization",
+        "publisher_name",
+        "odf_features",
+        "odf_series",
+        "tags",
+    ]
+    assert got["publisher_name"] == "Chi pubblica"
     assert got["odf_features"] == "Caratteristiche"
     assert got["odf_series"] == "Serie"
 
@@ -49,7 +57,8 @@ def test_dataset_facets_without_anchor(with_plugins, with_request_context):
     from ckanext.opendata_firenze_theme.helpers import query
 
     got = query.dataset_facets({"tags": "Tags"})
-    assert list(got) == ["tags", "odf_features", "odf_series"]
+    assert list(got) == ["tags", "publisher_name", "odf_features", "odf_series"]
+    assert got["publisher_name"] == "Chi pubblica"
 
 
 @pytest.mark.ckan_config("ckan.plugins", PLUGIN)
@@ -81,6 +90,9 @@ def test_facet_table_is_the_single_source(with_plugins):
         query.LOD,
     }
     assert query.FACET_ORDER.index(query.FEATURES) < query.FACET_ORDER.index(query.SERIES)
+    assert query.FACET_ANCHOR == query.PUBLISHER
+    assert query.FACET_LABELS[query.PUBLISHER] == "Chi pubblica"
+    assert "organization" not in query.FACET_ORDER
 
 
 @pytest.mark.ckan_config("ckan.plugins", PLUGIN)
@@ -90,8 +102,10 @@ def test_hidden_facets(with_plugins):
 
     assert query.hidden_facet(query.SERIES)
     assert query.hidden_facet("tags")
+    assert query.hidden_facet("organization")
     assert query.hidden_facet("resource_license_it")
     assert query.hidden_facet("resource_license_en")
+    assert not query.hidden_facet(query.PUBLISHER)
     assert not query.hidden_facet(query.RES_FORMAT)
     assert not query.hidden_facet(query.FEATURES)
 

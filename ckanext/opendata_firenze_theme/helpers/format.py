@@ -1,22 +1,54 @@
 """Formattazione per la UI: date, dimensioni file, etichette di frequenza."""
 
 # Etichette italiane per i codici frequenza EU (dcatapit usa il vocabolario
-# `frequency` di Publications Office: ANNUAL, MONTHLY, IRREG…).
+# `frequency` di Publications Office: ANNUAL, MONTHLY, IRREG…). I codici sono
+# quelli del vocabolario SKOS (`ckan/vocabularies/frequencies-skos.rdf`);
+# l'etichetta resta in italiano e ogni codice non mappato ricade su se stesso.
 FREQUENCY_LABELS = {
+    "10MIN": "ogni dieci minuti",
+    "12HRS": "ogni dodici ore",
+    "15MIN": "ogni quindici minuti",
+    "1MIN": "ogni minuto",
+    "30MIN": "ogni trenta minuti",
+    "5MIN": "ogni cinque minuti",
     "ANNUAL": "annuale",
+    "ANNUAL_2": "semestrale",
+    "ANNUAL_3": "tre volte all'anno",
+    "AS_NEEDED": "quando necessario",
+    "BIDECENNIAL": "bidecennale",
     "BIENNIAL": "biennale",
+    "BIHOURLY": "ogni due ore",
+    "BIMONTHLY": "bimestrale",
     "BIWEEKLY": "quindicinale",
     "CONT": "continua",
     "DAILY": "giornaliera",
+    "DAILY_2": "due volte al giorno",
+    "DECENNIAL": "decennale",
     "HOURLY": "oraria",
     "IRREG": "irregolare",
+    "MANUAL": "manuale",
     "MONTHLY": "mensile",
+    "MONTHLY_2": "bimensile",
+    "MONTHLY_3": "tre volte al mese",
+    "NEVER": "mai",
+    "NOT_PLANNED": "non pianificata",
+    "OP_DATPRO": "dati provvisori",
+    "OTHER": "altra",
+    "QUADRENNIAL": "ogni quattro anni",
     "QUARTERLY": "trimestrale",
+    "QUINQUENNIAL": "ogni cinque anni",
     "REALTIME": "in tempo reale",
     "SEMIANNUAL": "semestrale",
+    "SEXENNIAL": "sessennale",
+    "TRIDECENNIAL": "tridecennale",
     "TRIENNIAL": "triennale",
+    "TRIHOURLY": "ogni tre ore",
     "UNKNOWN": "non nota",
+    "UPDATE_CONT": "in continuo aggiornamento",
     "WEEKLY": "settimanale",
+    "WEEKLY_2": "bisettimanale",
+    "WEEKLY_3": "tre volte a settimana",
+    "WEEKLY_5": "cinque volte a settimana",
 }
 
 

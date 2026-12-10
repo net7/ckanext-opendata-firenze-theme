@@ -129,6 +129,11 @@ def test_dataset_helpers(with_plugins, with_request_context):
     assert helpers.odf_filesize(None) == ""
     assert helpers.odf_filesize(1536) == "1,5 KB"
     assert helpers.odf_frequency_label("IRREG") == "irregolare"
+    assert helpers.odf_frequency_label("NOT_PLANNED") == "non pianificata"
+    assert helpers.odf_frequency_label("AS_NEEDED") == "quando necessario"
+    assert helpers.odf_frequency_label("UPDATE_CONT") == "in continuo aggiornamento"
+    assert helpers.odf_frequency_label("MANUAL") == "manuale"
+    assert helpers.odf_frequency_label("OTHER") == "altra"
     assert helpers.odf_frequency_label("XYZ") == "XYZ"
     assert helpers.odf_dataset_formats(
         {"resources": [{"format": "csv"}, {"format": "CSV"}, {"format": "GeoJSON"}]}

@@ -199,6 +199,13 @@ def test_dataset_facets_adds_theme_groups(with_plugins):
 
     facets = {"organization": "Organizzazioni", "tags": "Tag"}
     got = OpendataFirenzeThemePlugin().dataset_facets(facets, "dataset")
-    assert list(got) == ["organization", "odf_features", "odf_series", "tags"]
+    assert list(got) == [
+        "organization",
+        "publisher_name",
+        "odf_features",
+        "odf_series",
+        "tags",
+    ]
+    assert got["publisher_name"] == "Chi pubblica"
     assert got["odf_features"] == "Caratteristiche"
     assert got["odf_series"] == "Serie"

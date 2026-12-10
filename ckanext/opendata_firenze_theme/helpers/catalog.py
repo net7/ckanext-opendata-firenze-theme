@@ -8,6 +8,7 @@ import ckan.plugins.toolkit as toolkit
 
 from . import _common, query
 from .constants import THEME_CODES, THEME_REGISTRY, THEMES
+from .format import odf_frequency_label
 from .query import FACET_ORDER
 
 
@@ -155,7 +156,7 @@ def odf_facet_groups(facets):
         # da Solr, non solo i primi `search.facets.default` (10). Altrimenti
         # formati con pochi dataset (es. RDF) restano fuori dal menu.
         limit = None
-        if name == query.RES_FORMAT:
+        if name in (query.RES_FORMAT, query.PUBLISHER):
             limit = len(facets.get(name, {}).get("items") or [])
         items = ckan_h.get_facet_items_dict(name, facets, limit=limit)
         if not items:
@@ -165,6 +166,9 @@ def odf_facet_groups(facets):
             feature_labels = query.feature_labels()
             for item in items:
                 item["display_name"] = feature_labels.get(item["name"], item["display_name"])
+        elif name == "frequency":
+            for item in items:
+                item["display_name"] = odf_frequency_label(item["name"])
         selected = [item for item in items if item.get("active")]
         active = active or bool(selected)
         # I chip dei filtri attivi comprendono anche le faccette nascoste dalla
