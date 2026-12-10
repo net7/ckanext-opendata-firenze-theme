@@ -430,6 +430,31 @@
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
+/* Extras: il valore leggibile resta in riga, il JSON originale è apribile. */
+.rtt-meta-raw {
+  margin-top: 6px;
+}
+
+.rtt-meta-raw summary {
+  cursor: pointer;
+  font-family: var(--rtt-font-ui);
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--primary-primary-700);
+}
+
+.rtt-meta-raw pre {
+  margin: 6px 0 0;
+  padding: 8px 10px;
+  border-radius: var(--rtt-radius-sm, 4px);
+  background: var(--neutral-neutral-50);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  line-height: 18px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 /* Risorse: card grigia (ListItem del design system) */
 .rtt-reslist {
   list-style: none;

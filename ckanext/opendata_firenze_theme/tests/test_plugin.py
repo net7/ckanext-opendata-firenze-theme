@@ -108,6 +108,8 @@ def test_template_helpers_registered():
         "odf_resource_view_title",
         "odf_resource_filename",
         "odf_resource_separator",
+        "odf_resource_display_name",
+        "odf_extra_display",
         "odf_dataset_is_lod",
         "odf_dataset_is_hvd",
         "odf_dataset_is_realtime",

@@ -4,7 +4,7 @@
 {% from 'snippets/opendata_firenze_theme/tema-overline.html' import tema_overline, tema_label %}
 {% from 'snippets/opendata_firenze_theme/chip.html' import format_chip, status_chip %}
 {% from 'snippets/opendata_firenze_theme/dataset/panel.html' import panel %}
-{% from 'snippets/opendata_firenze_theme/dataset/meta_table.html' import meta_table %}
+{% from 'snippets/opendata_firenze_theme/dataset/meta_table.html' import meta_table, meta_table_details %}
 {% from 'snippets/opendata_firenze_theme/dataset/quality_gauge.html' import quality_gauge %}
 {% from 'snippets/opendata_firenze_theme/dataset/resource_row.html' import resource_row %}
 {% from 'snippets/opendata_firenze_theme/dataset/aside.html' import dataset_aside %}
@@ -34,7 +34,7 @@
 {% set geo_shapes = {'punto': _('Punto'), 'area': _('Area'), 'linea': _('Linea')} %}
 {% set is_geo = dataset_page.header.is_geo %}
 {% set extra_rows = [] %}
-{% for e in pkg.extras %}{% set _ = extra_rows.append((e.key, e.value)) %}{% endfor %}
+{% for e in pkg.extras %}{% set extra = h.odf_extra_display(e.key, e.value) %}{% set _ = extra_rows.append((e.key, extra.display, extra.raw)) %}{% endfor %}
 {% set meta_action %}<span class="rtt-body-sm">{{ _('Profilo italiano del vocabolario DCAT') }}</span>{% endset %}
 {% set extras_action %}<span class="rtt-body-sm">{{ _('Ereditati dai processi ETL / MetaRepo') }}</span>{% endset %}
 <main class="rtt-dataset" id="content" tabindex="-1">
@@ -148,7 +148,7 @@
       {% endcall %}
 
       {% call panel(_('Extras e interoperabilità'), action=extras_action) %}
-        {{ meta_table(extra_rows, mono=True) }}
+        {{ meta_table_details(extra_rows) }}
       {% endcall %}
 
       {{ api_panel(pkg, h.odf_datastore_resource_id(pkg)) }}

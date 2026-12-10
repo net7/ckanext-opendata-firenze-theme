@@ -11,6 +11,7 @@ from . import (  # noqa: F401
     dataset,
     dataset_page,
     editorial,
+    extras,
     format,
     home,
     home_blocks,
@@ -64,6 +65,7 @@ from .editorial import (
     odf_annuario_datasets,
     odf_annuario_page,
 )
+from .extras import odf_extra_display
 from .format import odf_date, odf_filesize, odf_frequency_label, odf_time_ago
 from .home import (
     odf_dataset_count,
@@ -115,6 +117,7 @@ HELPER_MODULES = (
     dataset,
     dataset_page,
     editorial,
+    extras,
     format,
     home,
     home_blocks,

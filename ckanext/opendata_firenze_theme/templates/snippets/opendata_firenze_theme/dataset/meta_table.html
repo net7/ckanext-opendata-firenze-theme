@@ -22,3 +22,30 @@
   </table>
 </div>
 {%- endmacro %}
+
+{# Tabella degli extras con valore leggibile + JSON originale apribile.
+   rows - lista di triple (chiave, valore leggibile, JSON originale o ''). #}
+{% macro meta_table_details(rows) -%}
+<div class="rtt-meta-table rtt-meta-table--mono">
+  <table>
+    <tbody>
+      {% for key, value, raw in rows %}
+      {% if value is not none and value != '' %}
+      <tr>
+        <th scope="row">{{ key }}</th>
+        <td>
+          {{ value }}
+          {% if raw and raw != value %}
+          <details class="rtt-meta-raw">
+            <summary>{{ _('Valore originale') }}</summary>
+            <pre>{{ raw }}</pre>
+          </details>
+          {% endif %}
+        </td>
+      </tr>
+      {% endif %}
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{%- endmacro %}
