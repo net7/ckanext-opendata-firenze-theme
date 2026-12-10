@@ -68,6 +68,10 @@ msgstr ""
 msgid "organizzati in {num} serie"
 msgstr ""
 
+#: ckanext/opendata_firenze_theme/helpers/home.py:126
+msgid "organizzati in una serie"
+msgstr ""
+
 #: ckanext/opendata_firenze_theme/helpers/home.py:87
 msgid "dataset geografici"
 msgstr ""
@@ -1458,6 +1462,10 @@ msgstr ""
 
 #: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/dataset/aside.html:48
 msgid "Chi pubblica"
+msgstr ""
+
+#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/dataset/meta_table.html:40
+msgid "Valore originale"
 msgstr ""
 
 #: ckanext/opendata_firenze_theme/templates/sviluppatori/index.html:28
