@@ -189,6 +189,54 @@ def test_latest_and_lod_home_lists(with_plugins, with_request_context):
 
 
 @pytest.mark.ckan_config("ckan.plugins", PLUGIN)
+def test_home_kpis_count_distinct_series(with_plugins, with_request_context):
+    """Una serie con N dataset vale 1, non N; il singolare è corretto."""
+    from ckanext.opendata_firenze_theme import helpers
+
+    def fake_search(**params):
+        if params.get("facet.field") == [helpers.query.SERIES]:
+            return {
+                "count": 3,
+                "results": [],
+                "search_facets": {
+                    helpers.query.SERIES: {
+                        "items": [{"name": "Popolazione per quartiere", "count": 3}]
+                    }
+                },
+            }
+        return {"count": 3, "results": [], "search_facets": {}}
+
+    with mock.patch.object(helpers._common, "_search", side_effect=fake_search):
+        kpis = helpers.odf_home_kpis()
+    assert kpis[1]["delta"] == "organizzati in una serie"
+
+
+@pytest.mark.ckan_config("ckan.plugins", PLUGIN)
+def test_home_kpis_count_multiple_series(with_plugins, with_request_context):
+    from ckanext.opendata_firenze_theme import helpers
+
+    def fake_search(**params):
+        if params.get("facet.field") == [helpers.query.SERIES]:
+            return {
+                "count": 5,
+                "results": [],
+                "search_facets": {
+                    helpers.query.SERIES: {
+                        "items": [
+                            {"name": "Serie A", "count": 3},
+                            {"name": "Serie B", "count": 2},
+                        ]
+                    }
+                },
+            }
+        return {"count": 5, "results": [], "search_facets": {}}
+
+    with mock.patch.object(helpers._common, "_search", side_effect=fake_search):
+        kpis = helpers.odf_home_kpis()
+    assert kpis[1]["delta"] == "organizzati in 2 serie"
+
+
+@pytest.mark.ckan_config("ckan.plugins", PLUGIN)
 def test_home_geo_uses_indexed_features(with_plugins, with_request_context):
     """KPI e lista geodati leggono `odf_features:geo`, la stessa fonte della
     faccetta "Caratteristiche" e del badge della scheda."""

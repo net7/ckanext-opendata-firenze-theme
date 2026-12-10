@@ -60,6 +60,28 @@ def odf_dataset_count():
     return _common._search(rows=0)["count"]
 
 
+def _series_count():
+    """Numero di serie distinte (un item del facet `odf_series` per serie).
+
+    `query.series_any()` conta i dataset con un extra `serie`: una serie con
+    N dataset darebbe N. Il facet restituisce una voce per serie, quindi il
+    KPI "organizzati in N serie" usa questo conteggio.
+    """
+    data = _common._search(
+        rows=0,
+        fq=query.series_any(),
+        **{"facet.field": [query.SERIES], "facet.limit": 1000},
+    )
+    return len(_common._facet_items(data, query.SERIES))
+
+
+def _series_delta(count):
+    """Etichetta del KPI serie, con il singolare corretto."""
+    if count == 1:
+        return toolkit._("organizzati in una serie")
+    return toolkit._("organizzati in {num} serie").format(num=_common._it(count))
+
+
 def odf_home_kpis(total=None):
     """Le 4 card KPI della home (set del mockup).
 
@@ -77,7 +99,7 @@ def odf_home_kpis(total=None):
     # badge, faccetta e lista usano un'unica definizione.
     geo = _common._search(rows=0, fq=query.features(query.GEO))["count"]
     tavole = _common._search(rows=0, fq=query.chapter_any())["count"]
-    serie = _common._search(rows=0, fq=query.series_any())["count"]
+    serie = _series_count()
     return [
         {
             "value": _common._it(total),
@@ -87,7 +109,7 @@ def odf_home_kpis(total=None):
         {
             "value": _common._it(max(total - geo, 0)),
             "label": toolkit._("dataset alfanumerici"),
-            "delta": toolkit._("organizzati in {num} serie").format(num=_common._it(serie)),
+            "delta": _series_delta(serie),
         },
         {
             "value": _common._it(geo),
