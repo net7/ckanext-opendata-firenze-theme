@@ -35,7 +35,7 @@ def test_strip_prefix_only_known_prefix():
     assert agents.strip_prefix("Comune di Firenze") == "Comune di Firenze"
     assert agents.strip_prefix("Publiacqua S.p.A") == "Publiacqua S.p.A"
     assert agents.strip_prefix("Comune di Firenze - ") == ""
-    # I doppi spazi delle due varianti arvestite vengono normalizzati.
+    # I doppi spazi delle due varianti harvested vengono normalizzati.
     assert (
         agents.strip_prefix("Comune di Firenze - Direzione Generale -  Servizio X")
         == "Direzione Generale - Servizio X"
@@ -143,6 +143,29 @@ def test_normalize_package_is_idempotent():
     before = json.dumps(data, sort_keys=True)
     agents.normalize_package(data)
     assert json.dumps(data, sort_keys=True) == before
+
+
+def test_normalize_package_fixes_null_agent_identifier():
+    """dcatapit rifiuta `creator_identifier: null`: lo si normalizza a ''."""
+    data = {
+        "extras": [
+            {
+                "key": "creator",
+                "value": json.dumps(
+                    [
+                        {
+                            "creator_identifier": None,
+                            "creator_name": {"it": "Direzione Ambiente"},
+                        }
+                    ]
+                ),
+            }
+        ]
+    }
+    agents.normalize_package(data)
+    creator = json.loads(_extras(data)["creator"])[0]
+    assert creator["creator_identifier"] == ""
+    assert creator["creator_name"]["it"] == "Direzione Ambiente"
 
 
 def test_normalize_package_survives_broken_json():

@@ -1,6 +1,6 @@
 """Nomi degli enti: rimozione del prefisso ridondante "Comune di Firenze - ".
 
-I metadati arvestiti dalle fonti del Comune scrivono il nome dell'ente come
+I metadati harvested dalle fonti del Comune scrivono il nome dell'ente come
 "Comune di Firenze - Direzione Cultura". Il portale è del Comune, quindi il
 prefisso è ridondante quando il valore nomina già una direzione/ufficio: va
 tolto dai campi che contengono un ente, non dai titoli.
@@ -110,6 +110,12 @@ def _normalize_names(node, name_key):
             changed = _normalize_names(item, name_key) or changed
     elif isinstance(node, dict):
         for key, value in node.items():
+            # dcatapit rifiuta `creator_identifier: null` / `publisher_identifier:
+            # null`; i metadati harvestati a volte hanno null invece di ''.
+            if key.endswith("_identifier") and value is None:
+                node[key] = ""
+                changed = True
+                continue
             if key != name_key:
                 if isinstance(value, (list, dict)):
                     changed = _normalize_names(value, name_key) or changed
