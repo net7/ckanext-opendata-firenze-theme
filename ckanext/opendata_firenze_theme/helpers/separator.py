@@ -1,7 +1,7 @@
 """Separatore CSV: extra del dataset, estrazione dalla descrizione e scrittura.
 
 Il separatore è un extra del dataset (`separatore`), come nel mockup. Molti
-dataset arvestiti lo dichiarano solo nella descrizione ("Il separatore delle
+dataset harvested lo dichiarano solo nella descrizione ("Il separatore delle
 risorse CSV è \";\" ..."): questo module è l'unico punto che conosce la frase e
 la forma dell'extra. Lo usano il render, il comando di backfill e il
 post-processing dell'harvest.

@@ -6,7 +6,7 @@ Accettata
 
 ## Contesto
 
-I metadati arvestiti scrivono il nome dell'unità organizzativa come
+I metadati harvested scrivono il nome dell'unità organizzativa come
 `Comune di Firenze - Direzione Cultura`. Nel catalogo RDF di origine il
 `dct:rightsHolder` è proprio l'organizzazione "Comune di Firenze - Direzione
 …", che `ckanext-dcatapit` porta in `holder_name`. Il valore alimenta la card
@@ -53,7 +53,7 @@ essere un intervento manuale una tantum.
 ## Conseguenze
 
 - L'export DCAT/API mostra "Direzione …" anche quando il dataset viene
-  ri-arvestito. Per i dataset locali la card "Chi pubblica" e la riga "Titolare
+  ri-harvested. Per i dataset locali la card "Chi pubblica" e la riga "Titolare
   del dato" continuano invece a mostrare il titolo dell'organizzazione
   (comportamento di `ckanext-dcatapit`, non del tema).
 - La normalizzazione è idempotente: un valore già pulito non cambia.
