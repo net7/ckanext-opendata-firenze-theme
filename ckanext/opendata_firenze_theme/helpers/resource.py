@@ -5,6 +5,7 @@ e per le proprietà della singola risorsa; la scheda dataset usa questi helper
 anche per il menu "Scarica" e il pannello serie.
 """
 
+import re
 from urllib.parse import unquote, urlsplit
 
 import ckan.lib.helpers as ckan_h
@@ -12,6 +13,56 @@ import ckan.plugins.toolkit as toolkit
 
 from . import separator
 from .constants import VIEW_TITLES
+
+# Suffisso tecnico harvested nei nomi delle risorse: "(Formato dei dati: X)".
+_FORMAT_SUFFIX_RE = re.compile(
+    r"\s*\(\s*formato\s+dei\s+dati\s*:\s*([^)]+?)\s*\)\s*$",
+    re.IGNORECASE,
+)
+
+
+def odf_resource_format_from_name(name):
+    """Formato dichiarato nel suffisso tecnico del nome, o ''."""
+    match = _FORMAT_SUFFIX_RE.search(name or "")
+    return match.group(1).strip() if match else ""
+
+
+def odf_resource_display_name(res):
+    """Nome leggibile della risorsa, senza il suffisso tecnico del formato."""
+    name = (res or {}).get("name") or ""
+    cleaned = _FORMAT_SUFFIX_RE.sub("", name).strip()
+    return cleaned or (res or {}).get("id") or ""
+
+
+def odf_normalize_resource(res):
+    """Ripulisce in place nome e formato; True se qualcosa è cambiato.
+
+    Il formato esplicito della risorsa vince: dal suffisso si ricava solo se
+    `format` è vuoto.
+    """
+    if not isinstance(res, dict):
+        return False
+    name = res.get("name") or ""
+    if not isinstance(name, str):
+        return False
+    suffix_format = odf_resource_format_from_name(name)
+    cleaned = _FORMAT_SUFFIX_RE.sub("", name).strip()
+    changed = False
+    if cleaned != name:
+        res["name"] = cleaned
+        changed = True
+    if suffix_format and not str(res.get("format") or "").strip():
+        res["format"] = suffix_format
+        changed = True
+    return changed
+
+
+def normalize_package_resources(data_dict):
+    """Ripulisce le risorse di un package dict (create/update/harvest)."""
+    if not isinstance(data_dict, dict):
+        return
+    for res in data_dict.get("resources") or []:
+        odf_normalize_resource(res)
 
 
 def odf_resource_download_url(pkg, res):
@@ -219,4 +270,5 @@ HELPERS = {
     "odf_resource_views": odf_resource_views,
     "odf_resource_filename": odf_resource_filename,
     "odf_resource_separator": odf_resource_separator,
+    "odf_resource_display_name": odf_resource_display_name,
 }

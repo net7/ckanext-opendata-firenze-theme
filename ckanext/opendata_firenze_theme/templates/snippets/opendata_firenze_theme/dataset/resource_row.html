@@ -16,12 +16,12 @@
 <li class="rtt-resrow">
   <div class="rtt-resrow__top">
     <div class="rtt-resrow__title">
-      <a class="rtt-resrow__name" href="{{ href }}">{{ res.name or res.id }}</a>
+      <a class="rtt-resrow__name" href="{{ href }}">{{ h.odf_resource_display_name(res) }}</a>
     </div>
     <div class="rtt-resrow__actions">
       {{ format_chip(fmt or _('n.d.'), 'geo' if h.odf_format_is_geo(fmt) else 'neutral') }}
       <a class="rtt-btn rtt-btn--text rtt-btn--sm" href="{{ href }}" data-rtt-preview
-        data-preview-name="{{ res.name or res.id }}"
+        data-preview-name="{{ h.odf_resource_display_name(res) }}"
         data-preview-format="{{ fmt or _('n.d.') }}"
         data-preview-geo="{{ 'true' if h.odf_format_is_geo(fmt) else 'false' }}"
         data-preview-view="{{ preview.url }}"

@@ -8,7 +8,7 @@
 
 {% set res = resource %}
 
-{% block subtitle %}{{ h.dataset_display_name(pkg) }} {{ g.template_title_delimiter }} {{ h.resource_display_name(res) }}{% endblock %}
+{% block subtitle %}{{ h.dataset_display_name(pkg) }} {{ g.template_title_delimiter }} {{ h.odf_resource_display_name(res) }}{% endblock %}
 
 {% block content %}
 {% set dataset_title = h.dataset_display_name(pkg) %}
@@ -21,7 +21,7 @@
   <header class="rtt-resource__header">
     <div class="rtt-container">
       {% set crumbs = h.odf_breadcrumbs(
-        h.resource_display_name(res),
+        h.odf_resource_display_name(res),
         section='catalog',
         parent={'label': dataset_title, 'href': h.url_for('dataset.read', id=pkg.name)}
       ) %}
@@ -30,7 +30,7 @@
         <div class="rtt-resource__intro">
           {{ crumb_kicker(crumbs) }}
           {{ format_chip(fmt or _('n.d.'), 'geo' if geo else 'neutral') }}
-          <h1 class="rtt-h1 rtt-resource__title">{{ h.resource_display_name(res) }}</h1>
+          <h1 class="rtt-h1 rtt-resource__title">{{ h.odf_resource_display_name(res) }}</h1>
           <p class="rtt-body-sm rtt-resource__meta">{{ _('Risorsa del dataset') }} «<a href="{{ h.url_for('dataset.read', id=pkg.name) }}">{{ dataset_title }}</a>»{% if size %} · {{ size }}{% endif %}</p>
           {% if res.description %}<p class="rtt-body-lg rtt-resource__desc">{{ h.markdown_extract(res.description, extract_length=400) }}</p>{% endif %}
         </div>

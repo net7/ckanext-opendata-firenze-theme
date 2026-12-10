@@ -7,7 +7,7 @@ from ckan import model
 from ckan.lib.datapreview import get_view_plugin
 from ckan.plugins import toolkit
 
-from ckanext.opendata_firenze_theme.helpers import _common, agents, separator
+from ckanext.opendata_firenze_theme.helpers import _common, agents, resource, separator
 from ckanext.opendata_firenze_theme.helpers.map import GENERIC_MAP_VIEW_TYPES
 
 
@@ -287,4 +287,69 @@ def normalize_agents(apply_, dataset, limit):
     verb = "Aggiornati" if apply_ else "Da aggiornare"
     click.echo(
         f"{verb}: {counts['changed']}; già puliti: {counts['clean']}; errori: {counts['errors']}."
+    )
+
+
+@click.command("odf-normalize-resource-names")
+@click.option(
+    "--apply",
+    "apply_",
+    is_flag=True,
+    help="Scrive le modifiche (default: dry-run).",
+)
+@click.option(
+    "--dataset",
+    "dataset",
+    help="Limita a un dataset (nome o id).",
+)
+@click.option(
+    "--limit",
+    type=int,
+    default=0,
+    help="Limita il numero di risorse aggiornate (0 = tutte).",
+)
+def normalize_resource_names(apply_, dataset, limit):
+    """Toglie "(Formato dei dati: X)" dai nomi delle risorse (backfill).
+
+    Il post-processing dell'harvest lo fa già per i package nuovi/aggiornati
+    (package_create/package_update); questo comando serve per le risorse già
+    in catalogo. Il formato esplicito resta la fonte di verità: dal suffisso
+    viene ricavato solo se `format` è vuoto. Senza `--apply` è un dry-run.
+    """
+    context = {"ignore_auth": True}
+    patch = toolkit.get_action("resource_patch")
+    counts = {"changed": 0, "clean": 0, "errors": 0}
+
+    query = model.Session.query(model.Resource).filter_by(state="active")
+    if dataset:
+        pkg = model.Package.get(dataset)
+        if pkg is None:
+            raise click.ClickException(f"Dataset non trovato: {dataset}")
+        query = query.filter(model.Resource.package_id == pkg.id)
+    query = query.order_by(model.Resource.package_id, model.Resource.position)
+
+    for res in query:
+        before = {"name": res.name, "format": res.format}
+        data = dict(before)
+        if not resource.odf_normalize_resource(data):
+            counts["clean"] += 1
+            continue
+        changed = {key: value for key, value in data.items() if value != before[key]}
+
+        if not apply_:
+            counts["changed"] += 1
+            click.echo(f"{res.id}\t{','.join(sorted(changed))}")
+        else:
+            try:
+                patch(context, {"id": res.id, **changed})
+                counts["changed"] += 1
+            except Exception as exc:  # noqa: BLE001 - una risorsa rotta non ferma il backfill
+                counts["errors"] += 1
+                click.echo(f"Errore su {res.id}: {exc}", err=True)
+        if limit and counts["changed"] >= limit:
+            break
+
+    verb = "Aggiornate" if apply_ else "Da aggiornare"
+    click.echo(
+        f"{verb}: {counts['changed']}; già pulite: {counts['clean']}; errori: {counts['errors']}."
     )

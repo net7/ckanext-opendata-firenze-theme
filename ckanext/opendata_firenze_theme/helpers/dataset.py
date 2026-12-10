@@ -7,7 +7,7 @@ from . import _common, quality, query
 from .catalog import odf_package_theme
 from .constants import GEOMETRY_SHAPES, LOD_FORMATS_UPPER
 from .map import odf_format_is_geo
-from .resource import odf_resource_download_url
+from .resource import odf_resource_display_name, odf_resource_download_url
 
 
 def odf_pkg_extra(pkg, key, default=None):
@@ -218,7 +218,7 @@ def odf_dataset_downloads(pkg):
         downloads.append(
             {
                 "format": fmt,
-                "name": res.get("name") or res.get("id"),
+                "name": odf_resource_display_name(res),
                 "href": odf_resource_download_url(pkg, res),
                 "geo": odf_format_is_geo(fmt),
             }
