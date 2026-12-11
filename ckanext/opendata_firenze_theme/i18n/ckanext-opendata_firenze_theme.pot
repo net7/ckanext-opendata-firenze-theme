@@ -297,6 +297,12 @@ msgid ""
 "restano nascosti."
 msgstr ""
 
+#: ckanext/opendata_firenze_theme/templates/admin/homepage_blocks.html:14
+msgid ""
+"Nel blocco «Esplora per tema» puoi usare {num} nel sottotitolo: viene "
+"sostituito dal numero di temi mostrati."
+msgstr ""
+
 #: ckanext/opendata_firenze_theme/templates/admin/homepage_blocks.html:19
 msgid "Attivo"
 msgstr ""

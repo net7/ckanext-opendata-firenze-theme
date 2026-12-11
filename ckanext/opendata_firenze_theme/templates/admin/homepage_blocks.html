@@ -10,6 +10,9 @@
   <p class="helper-text">
     {{ _("Attiva i blocchi e indica l'ordine (numeri più bassi compaiono prima). I testi sono precompilati con i valori predefiniti: puoi modificarli o svuotarli per non mostrarli. Per «I più consultati» scegli anche il periodo di riferimento (default: ultimi 12 mesi). I blocchi senza contenuto (es. News senza post) restano nascosti.") }}
   </p>
+  <p class="helper-text">
+    {{ _("Nel blocco «Esplora per tema» puoi usare {num} nel sottotitolo: viene sostituito dal numero di temi mostrati.") }}
+  </p>
   {% if summary %}<div class="alert alert-danger">{{ summary }}</div>{% endif %}
   <form method="post" action="">
     {{ h.csrf_input() }}
