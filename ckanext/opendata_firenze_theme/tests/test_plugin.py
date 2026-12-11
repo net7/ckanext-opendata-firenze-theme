@@ -91,6 +91,7 @@ def test_template_helpers_registered():
         "odf_geo_datasets",
         "odf_geo_search_query",
         "odf_home_blocks",
+        "odf_themes_subtitle",
         "odf_annuario_page",
         "odf_pkg_extra",
         "odf_dataset_facts",

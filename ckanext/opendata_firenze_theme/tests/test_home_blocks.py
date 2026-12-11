@@ -434,6 +434,46 @@ def test_home_renders_custom_texts(app):
 
 @pytest.mark.ckan_config("ckan.plugins", PLUGIN)
 @pytest.mark.usefixtures("with_plugins")
+def test_home_themes_subtitle_count_is_dynamic(app):
+    """Il numero nel sottotitolo segue i temi mostrati, non un 13 fisso."""
+    from flask import render_template_string
+
+    hb = _hb()
+    themes = [
+        {"code": "TRAN", "label": "Trasporti", "count": 2},
+        {"code": "ENVI", "label": "Ambiente", "count": 1},
+    ]
+    block = {
+        "id": "themes",
+        "title": "Esplora per tema",
+        "subtitle": "Sfoglia i dati per argomento: {num} temi.",
+        "cta_label": "",
+        "cta_url": "",
+    }
+    src = "{% include 'home/blocks/themes.html' %}"
+    with app.flask_app.test_request_context("/"):
+        html = render_template_string(src, block=block, block_data={"themes": themes})
+    assert "2 temi" in html
+    assert "13 temi" not in html
+
+    # compatibilità con il vecchio default salvato senza placeholder
+    block["subtitle"] = hb.THEMES_SUBTITLE_LEGACY
+    with app.flask_app.test_request_context("/"):
+        html = render_template_string(src, block=block, block_data={"themes": themes})
+    assert "2 temi" in html
+    assert "13 temi" not in html
+
+
+def test_themes_subtitle_helper_keeps_custom_text():
+    """Solo il vecchio default viene riscritto: un testo custom con '13 temi' resta."""
+    hb = _hb()
+    assert "2 temi" in hb.odf_themes_subtitle(hb.THEMES_SUBTITLE, 2)
+    assert "2 temi" in hb.odf_themes_subtitle(hb.THEMES_SUBTITLE_LEGACY, 2)
+    assert hb.odf_themes_subtitle("13 temi personalizzati", 2) == "13 temi personalizzati"
+
+
+@pytest.mark.ckan_config("ckan.plugins", PLUGIN)
+@pytest.mark.usefixtures("with_plugins")
 def test_home_hides_cleared_texts(app):
     factories.Dataset(title="Dataset di prova")
     hb = _hb()

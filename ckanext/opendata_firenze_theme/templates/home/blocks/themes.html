@@ -1,4 +1,6 @@
 {% from 'snippets/opendata_firenze_theme/home/block.html' import home_block %}
-{% call home_block(block, band=True) %}
-  {% snippet 'snippets/opendata_firenze_theme/home/temi.html', themes=block_data.themes %}
+{% set themes = block_data.themes %}
+{% set subtitle = h.odf_themes_subtitle(block.subtitle, themes|length) %}
+{% call home_block(block, band=True, subtitle=subtitle) %}
+  {% snippet 'snippets/opendata_firenze_theme/home/temi.html', themes=themes %}
 {% endcall %}

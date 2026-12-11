@@ -112,6 +112,16 @@ def _news(cache, block):
     return {"news": home.odf_news(block["limit"])}
 
 
+# Sottotitolo del blocco temi: `{num}` è il numero di temi mostrati. Il testo
+# senza placeholder è il vecchio default salvato nelle configurazioni esistenti.
+THEMES_SUBTITLE = (
+    "Sfoglia i dati per argomento: {num} temi che seguono lo standard "
+    "italiano per i dati aperti (DCAT-AP_IT). Per una ricerca più fine, "
+    "nel catalogo trovi anche i filtri INSPIRE e ISO 19115."
+)
+THEMES_SUBTITLE_LEGACY = THEMES_SUBTITLE.replace("{num}", "13")
+
+
 # id, etichetta per l'admin, template da includere in home/index.html,
 # builder/limite dei dati e campi modificabili (nome -> tipo + default).
 BLOCKS = (
@@ -167,11 +177,7 @@ BLOCKS = (
             "title": {"type": "text", "default": "Esplora per tema"},
             "subtitle": {
                 "type": "text",
-                "default": (
-                    "Sfoglia i dati per argomento: 13 temi che seguono lo standard "
-                    "italiano per i dati aperti (DCAT-AP_IT). Per una ricerca più "
-                    "fine, nel catalogo trovi anche i filtri INSPIRE e ISO 19115."
-                ),
+                "default": THEMES_SUBTITLE,
             },
         },
     },
@@ -463,10 +469,19 @@ def entries_from_form(enabled_ids, order_values, text_values, current_ids):
     return [row[3] for row in rows]
 
 
+def odf_themes_subtitle(subtitle, count):
+    """Sottotitolo dei temi con `{num}` (o il vecchio '13 temi') dinamico."""
+    text = subtitle or ""
+    if text == THEMES_SUBTITLE_LEGACY:
+        return text.replace("13 temi", f"{count} temi", 1)
+    return text.replace("{num}", str(count))
+
+
 # Nomi esposti ai template (`h.<nome>`); il registro in __init__ è
 # derivato da questi mapping.
 HELPERS = {
     "odf_home_blocks": odf_home_blocks,
+    "odf_themes_subtitle": odf_themes_subtitle,
 }
 
 
