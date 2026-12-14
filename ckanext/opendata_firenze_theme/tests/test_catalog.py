@@ -31,9 +31,9 @@ def test_catalog_csv_filter_prioritizes_format_and_overflow(app):
     (`res_format` è multivalore): il test verifica il primo chip, il limite a
     tre e l'insieme dei formati finiti in `+N`, non l'ordine interno.
     """
-    token = uuid.uuid4().hex[:8]
+    token = uuid.uuid4().hex
     title_text = f"Formati multipli {token}"
-    factories.Dataset(
+    dataset = factories.Dataset(
         title=title_text,
         resources=[
             {"format": fmt, "url": f"http://example.com/{fmt.lower()}"}
@@ -44,9 +44,11 @@ def test_catalog_csv_filter_prioritizes_format_and_overflow(app):
     assert response.status_code == 200
     body = response.body.decode("utf-8") if isinstance(response.body, bytes) else response.body
 
-    title = re.search(rf"<h3[^>]*>\s*{re.escape(title_text)}\s*</h3>", body)
-    assert title, "card del dataset non trovata"
-    card = body[title.end() : title.end() + 2000]
+    title_id = f"dcard-title-{dataset['id']}"
+    position = body.find(title_id)
+    assert position != -1, "card del dataset non trovata"
+    next_card = body.find('class="rtt-dcard-wrap"', position + len(title_id))
+    card = body[position:next_card] if next_card != -1 else body[position:]
     chips = re.findall(
         r'class="rtt-format-chip rtt-format-chip--(?:geo|neutral)"[^>]*>([^<]+)<', card
     )
