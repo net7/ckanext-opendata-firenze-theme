@@ -83,7 +83,6 @@ def test_template_helpers_registered():
     expected = {
         "odf_package_theme",
         "odf_theme_meta",
-        "odf_facet_all_url",
         "odf_active_filters",
         "odf_facet_groups",
         "odf_home_sections",

@@ -174,6 +174,9 @@ def test_catalog_facets_active_and_sort(with_plugins, app):
     assert "rtt-facets__chip" in html
     assert "rtt-facets__clear" in html
     assert "rtt-sort" in html
+    # Il reset della faccetta e' "Azzera", non un link "Tutti" duplicato.
+    assert "Tutti" not in html
+    assert "Azzera" in html
 
 
 @pytest.mark.ckan_config("ckan.plugins", PLUGIN)
@@ -257,8 +260,8 @@ def test_catalog_facets_dedupe_labels(with_plugins, app):
 
 
 @pytest.mark.ckan_config("ckan.plugins", PLUGIN)
-def test_catalog_facets_tutti_and_single_open(with_plugins, app):
-    """ "Tutti" solo con piu' di un valore; i gruppi sono a singola apertura."""
+def test_catalog_facets_without_tutti_and_single_open(with_plugins, app):
+    """Niente link "Tutti" duplicato di "Azzera"; i gruppi sono a singola apertura."""
     from flask import render_template_string
 
     src = "{% include 'snippets/opendata_firenze_theme/catalog/facets.html' %}"
@@ -282,25 +285,11 @@ def test_catalog_facets_tutti_and_single_open(with_plugins, app):
     with app.flask_app.test_request_context("/dataset"):
         html_two = render_template_string(src, search_facets=two, q="", sort_by_selected="")
         html_one = render_template_string(src, search_facets=one, q="", sort_by_selected="")
-    assert "Tutti" in html_two
+    for html in (html_two, html_one):
+        head = re.search(r'<div class="rtt-facet__head">(.*?)</div>', html, re.S)
+        assert head, "intestazione della faccetta mancante"
+        assert "<a" not in head.group(1), "nessun link di reset nell'intestazione"
     assert 'name="rtt-facets"' in html_two
-    assert "Tutti" not in html_one
-
-
-@pytest.mark.ckan_config("ckan.plugins", PLUGIN)
-def test_facet_all_url_helper(with_plugins, app):
-    """odf_facet_all_url sostituisce i valori della faccetta e mantiene il resto."""
-    from urllib.parse import parse_qs, urlparse
-
-    from ckanext.opendata_firenze_theme import helpers
-
-    with app.flask_app.test_request_context("/dataset?q=aria&res_format=CSV&page=3"):
-        url = helpers.odf_facet_all_url("res_format", ["CSV", "SHP"])
-    assert url.startswith("/dataset")
-    query = parse_qs(urlparse(url).query)
-    assert query["q"] == ["aria"]
-    assert query["res_format"] == ["CSV", "SHP"]
-    assert "page" not in query
 
 
 @pytest.mark.ckan_config("ckan.plugins", PLUGIN)

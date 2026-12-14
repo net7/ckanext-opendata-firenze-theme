@@ -35,9 +35,6 @@
       <div class="rtt-facet__panel" role="group" aria-label="{{ group.label }}">
         <div class="rtt-facet__head">
           <span class="rtt-facet__title">{{ group.label }}</span>
-          {% if group.entries|length > 1 %}
-          <a class="rtt-facet__link" href="{{ h.odf_facet_all_url(group.name, group.entries|map(attribute='name')|list) }}">{{ _('Tutti') }}</a>
-          {% endif %}
         </div>
         <div class="rtt-facet__items">
           {% for item in group.entries %}

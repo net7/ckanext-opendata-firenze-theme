@@ -1,10 +1,8 @@
 """Helper del catalogo: tema DCAT-AP_IT di un package e faccette."""
 
 import json
-from urllib.parse import urlencode
 
 import ckan.lib.helpers as ckan_h
-import ckan.plugins.toolkit as toolkit
 
 from . import _common, query
 from .constants import THEME_CODES, THEME_REGISTRY, THEMES
@@ -79,24 +77,6 @@ def _theme_from_aggregate(raw):
         code = raw[0].get("theme")
         return code if code in THEME_CODES else None
     return None
-
-
-def odf_facet_all_url(facet, values):
-    """URL che seleziona TUTTI i valori di una faccetta.
-
-    Serve al link "Tutti" dei gruppi faccette: mantiene gli altri parametri
-    correnti e sostituisce i valori della faccetta con quelli passati (parametri
-    ripetuti, come fa CKAN). `h.add_url_param` non gestisce le liste.
-    """
-    from flask import request
-
-    args = [
-        (key, value) for key, value in request.args.items(multi=True) if key not in (facet, "page")
-    ]
-    args.extend((facet, value) for value in values)
-    query = urlencode(args)
-    url = toolkit.url_for("dataset.search")
-    return f"{url}?{query}" if query else url
 
 
 def odf_active_filters():
@@ -200,7 +180,6 @@ def odf_facet_groups(facets):
 HELPERS = {
     "odf_package_theme": odf_package_theme,
     "odf_theme_meta": odf_theme_meta,
-    "odf_facet_all_url": odf_facet_all_url,
     "odf_active_filters": odf_active_filters,
     "odf_facet_groups": odf_facet_groups,
 }
