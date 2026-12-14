@@ -313,6 +313,14 @@
   color: var(--primary-primary-800);
 }
 
+/* Chip "+N": formati non mostrati nella card; outline per non confonderlo con
+   un formato reale. Il dettaglio è nel title e nel testo per screen reader. */
+.rtt-format-chip--more {
+  background: transparent;
+  color: var(--neutral-neutral-700);
+  box-shadow: inset 0 0 0 1px var(--neutral-neutral-400);
+}
+
 /* Status chip. Il design system rende tutti i toni allo stesso modo (bordo
    sottile): `data-tone` resta nel DOM per usi futuri. */
 .rtt-status-chip {

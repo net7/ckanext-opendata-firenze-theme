@@ -97,6 +97,7 @@ def test_template_helpers_registered():
         "odf_dataset_facts",
         "odf_dataset_views",
         "odf_dataset_formats",
+        "odf_card_formats",
         "odf_format_is_geo",
         "odf_wms_layer",
         "odf_breadcrumbs",

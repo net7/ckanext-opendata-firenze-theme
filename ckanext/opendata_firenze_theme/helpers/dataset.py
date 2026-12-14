@@ -46,6 +46,24 @@ def odf_dataset_formats(pkg):
     return formats
 
 
+def odf_card_formats(formats, active=None, limit=3):
+    """Formati da mostrare nella card: prima i filtrati, poi gli altri.
+
+    `active` sono i valori di `res_format` attivi nel catalogo (es. ['CSV']):
+    vanno in testa, così il badge del filtro non viene tagliato dal limite.
+    Ritorna `visible` (max `limit`) e `hidden` (per il chip `+N`).
+    """
+    if isinstance(active, str):
+        active = [active]
+    active_keys = {str(item).strip().upper() for item in (active or []) if str(item).strip()}
+    first, rest = [], []
+    for fmt in formats or []:
+        key = str(fmt).strip().upper()
+        (first if key in active_keys else rest).append(fmt)
+    ordered = first + rest
+    return {"visible": ordered[:limit], "hidden": ordered[limit:]}
+
+
 def odf_dataset_is_lod(pkg):
     """True se il dataset pubblica almeno una risorsa RDF.
 
@@ -250,6 +268,7 @@ HELPERS = {
     "odf_dataset_facts": odf_dataset_facts,
     "odf_dataset_views": odf_dataset_views,
     "odf_dataset_formats": odf_dataset_formats,
+    "odf_card_formats": odf_card_formats,
     "odf_dataset_is_lod": odf_dataset_is_lod,
     "odf_dataset_is_hvd": odf_dataset_is_hvd,
     "odf_dataset_is_realtime": odf_dataset_is_realtime,

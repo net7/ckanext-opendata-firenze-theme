@@ -499,3 +499,42 @@ def test_most_viewed_period_label(with_plugins):
     assert home.odf_most_viewed_label("week") == "Ultima settimana"
     assert home.odf_most_viewed_label("today") == "Oggi"
     assert home.odf_most_viewed_label("bogus") == "Ultimi 12 mesi"
+
+
+@pytest.mark.ckan_config("ckan.plugins", PLUGIN)
+@pytest.mark.usefixtures("with_plugins")
+def test_dataset_card_prioritizes_active_format_and_shows_overflow(app):
+    """Con res_format=CSV il chip CSV è in testa; i formati tagliati sono in +N."""
+    import re
+
+    from flask import render_template_string
+
+    pkg = {"id": "p1", "name": "dataset-prova", "title": "Dataset di prova", "notes": ""}
+    facts = {
+        "theme": "TRAN",
+        "is_hvd": False,
+        "is_lod": False,
+        "is_realtime": False,
+        "series": "",
+        "formats": ["WMS", "SHP", "GeoJSON", "GML", "CSV"],
+    }
+    src = (
+        "{% from 'snippets/opendata_firenze_theme/home/dataset-card.html' import dataset_card %}"
+        "{{ dataset_card(pkg, facts=facts, active_formats=['CSV'], show_format_overflow=True) }}"
+    )
+    src_home = (
+        "{% from 'snippets/opendata_firenze_theme/home/dataset-card.html' import dataset_card %}"
+        "{{ dataset_card(pkg, facts=facts) }}"
+    )
+    with app.flask_app.test_request_context("/dataset?res_format=CSV"):
+        html = render_template_string(src, pkg=pkg, facts=facts)
+        html_home = render_template_string(src_home, pkg=pkg, facts=facts)
+    chips = re.findall(r'class="rtt-format-chip[^"]*"[^>]*>([^<]+)<', html)
+    assert chips[:3] == ["CSV", "WMS", "SHP"]
+    assert "+2" in html
+    assert "Altri formati" in html
+    assert "GeoJSON" in html and "GML" in html
+
+    # Fuori dal catalogo il chip +N non compare: la card resta a 3 formati.
+    assert "+2" not in html_home
+    assert "Altri formati" not in html_home

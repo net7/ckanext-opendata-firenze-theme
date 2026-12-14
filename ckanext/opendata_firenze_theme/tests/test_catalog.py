@@ -1,6 +1,10 @@
 """Rendering del catalogo e helper del tema per i package."""
 
+import re
+import uuid
+
 import pytest
+from ckan.tests import factories
 
 PLUGIN = "opendata_firenze_theme"
 
@@ -16,6 +20,44 @@ def test_catalog_renders(app):
     assert "rtt-catalog" in body
     assert "rtt-facets" in body
     assert "Catalogo" in body
+
+
+@pytest.mark.ckan_config("ckan.plugins", PLUGIN)
+@pytest.mark.usefixtures("with_plugins")
+def test_catalog_csv_filter_prioritizes_format_and_overflow(app):
+    """Il filtro res_format passa dalla pagina alla card: CSV in testa e +N.
+
+    L'ordine degli altri formati per i risultati di ricerca arriva da Solr
+    (`res_format` è multivalore): il test verifica il primo chip, il limite a
+    tre e l'insieme dei formati finiti in `+N`, non l'ordine interno.
+    """
+    token = uuid.uuid4().hex[:8]
+    title_text = f"Formati multipli {token}"
+    factories.Dataset(
+        title=title_text,
+        resources=[
+            {"format": fmt, "url": f"http://example.com/{fmt.lower()}"}
+            for fmt in ("WMS", "SHP", "GeoJSON", "GML", "CSV")
+        ],
+    )
+    response = app.get(f"/dataset?q={token}&res_format=CSV")
+    assert response.status_code == 200
+    body = response.body.decode("utf-8") if isinstance(response.body, bytes) else response.body
+
+    title = re.search(rf"<h3[^>]*>\s*{re.escape(title_text)}\s*</h3>", body)
+    assert title, "card del dataset non trovata"
+    card = body[title.end() : title.end() + 2000]
+    chips = re.findall(
+        r'class="rtt-format-chip rtt-format-chip--(?:geo|neutral)"[^>]*>([^<]+)<', card
+    )
+    assert len(chips) == 3, "la card mostra al massimo 3 formati"
+    assert chips[0] == "CSV", "il formato filtrato deve essere il primo"
+
+    hidden_title = re.search(r'title="Altri formati: ([^"]+)"', card)
+    assert hidden_title, "manca il chip +N"
+    hidden = {item.strip() for item in hidden_title.group(1).split(",")}
+    assert hidden == {"WMS", "SHP", "GeoJSON", "GML", "CSV"} - set(chips)
+    assert f"+{len(hidden)}" in card
 
 
 @pytest.mark.ckan_config("ckan.plugins", PLUGIN)

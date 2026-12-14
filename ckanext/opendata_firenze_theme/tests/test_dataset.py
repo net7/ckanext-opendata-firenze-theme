@@ -141,6 +141,18 @@ def test_dataset_helpers(with_plugins, with_request_context):
         "csv",
         "GeoJSON",
     ]
+    assert helpers.odf_card_formats(["WMS", "SHP", "GeoJSON", "GML", "CSV"], ["CSV"]) == {
+        "visible": ["CSV", "WMS", "SHP"],
+        "hidden": ["GeoJSON", "GML"],
+    }
+    assert helpers.odf_card_formats(["WMS", "SHP", "GeoJSON", "GML", "CSV"]) == {
+        "visible": ["WMS", "SHP", "GeoJSON"],
+        "hidden": ["GML", "CSV"],
+    }
+    assert helpers.odf_card_formats(["CSV"], ["csv"]) == {
+        "visible": ["CSV"],
+        "hidden": [],
+    }
 
     # geometria normalizzata, qualunque sia il maiuscolo dell'extra
     assert (
