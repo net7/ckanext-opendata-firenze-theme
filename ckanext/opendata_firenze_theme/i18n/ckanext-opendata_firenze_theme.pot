@@ -7,9 +7,9 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: ckanext-opendata-firenze-theme 0.4.7\n"
+"Project-Id-Version: ckanext-opendata-firenze-theme 0.9.1\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-18 16:42+0100\n"
+"POT-Creation-Date: 2026-12-14 16:47+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,80 +18,72 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: ckanext/opendata_firenze_theme/views.py:42
+#: ckanext/opendata_firenze_theme/views.py:51
 msgid "Serve un amministratore di sistema."
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/views.py:52
+#: ckanext/opendata_firenze_theme/views.py:61
 msgid "Controlla i campi evidenziati."
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/views.py:58
+#: ckanext/opendata_firenze_theme/views.py:67
 msgid "Blocchi della homepage aggiornati."
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/helpers/dataset.py:169
+#: ckanext/opendata_firenze_theme/helpers/dataset.py:191
 #, python-brace-format
 msgid "Geodati · {shape}"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/helpers/dataset.py:172
+#: ckanext/opendata_firenze_theme/helpers/dataset.py:194
 msgid "In aggiornamento continuo"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/helpers/dataset.py:191
-msgid "Alta"
-msgstr ""
-
-#: ckanext/opendata_firenze_theme/helpers/dataset.py:193
-msgid "Buona"
-msgstr ""
-
-#: ckanext/opendata_firenze_theme/helpers/dataset.py:195
-msgid "Bassa"
-msgstr ""
-
-#: ckanext/opendata_firenze_theme/helpers/home.py:77
-msgid "dataset nel catalogo"
-msgstr ""
-
-#: ckanext/opendata_firenze_theme/helpers/home.py:78
-msgid "pubblicati dal Comune di Firenze"
+#: ckanext/opendata_firenze_theme/helpers/home.py:81
+msgid "organizzati in una serie"
 msgstr ""
 
 #: ckanext/opendata_firenze_theme/helpers/home.py:82
-msgid "dataset alfanumerici"
-msgstr ""
-
-#: ckanext/opendata_firenze_theme/helpers/home.py:83
 #, python-brace-format
 msgid "organizzati in {num} serie"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/helpers/home.py:126
-msgid "organizzati in una serie"
+#: ckanext/opendata_firenze_theme/helpers/home.py:106
+msgid "dataset nel catalogo"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/helpers/home.py:87
+#: ckanext/opendata_firenze_theme/helpers/home.py:107
+msgid "pubblicati dal Comune di Firenze"
+msgstr ""
+
+#: ckanext/opendata_firenze_theme/helpers/home.py:111
+msgid "dataset alfanumerici"
+msgstr ""
+
+#: ckanext/opendata_firenze_theme/helpers/home.py:116
 msgid "dataset geografici"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/helpers/home.py:88
+#: ckanext/opendata_firenze_theme/helpers/home.py:117
 msgid "con anteprima su mappa"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/helpers/home.py:92
+#: ckanext/opendata_firenze_theme/helpers/home.py:121
 msgid "capitoli dell'Annuario Statistico"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/helpers/home.py:94
+#: ckanext/opendata_firenze_theme/helpers/home.py:123
 #, python-brace-format
 msgid "{num} tavola statistica"
 msgid_plural "{num} tavole statistiche"
 msgstr[0] ""
 msgstr[1] ""
 
-#: ckanext/opendata_firenze_theme/helpers/home_blocks.py:267
+#: ckanext/opendata_firenze_theme/helpers/home_blocks.py:372
+msgid "Scegli un periodo valido."
+msgstr ""
+
+#: ckanext/opendata_firenze_theme/helpers/home_blocks.py:379
 msgid "Inserisci un percorso che inizia con / oppure un URL http(s)."
 msgstr ""
 
@@ -118,13 +110,55 @@ msgstr ""
 msgid "Collaborazione"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/helpers/resource.py:39
+#: ckanext/opendata_firenze_theme/helpers/quality.py:73
+msgid "Alta"
+msgstr ""
+
+#: ckanext/opendata_firenze_theme/helpers/quality.py:75
+msgid "Buona"
+msgstr ""
+
+#: ckanext/opendata_firenze_theme/helpers/quality.py:77
+msgid "Bassa"
+msgstr ""
+
+#: ckanext/opendata_firenze_theme/helpers/query.py:204
+#: ckanext/opendata_firenze_theme/helpers/query.py:210
+#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/dataset/aside.html:48
+msgid "Chi pubblica"
+msgstr ""
+
+#: ckanext/opendata_firenze_theme/helpers/resource.py:90
 msgid "Anteprima"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/helpers/resource.py:246
+#: ckanext/opendata_firenze_theme/helpers/resource.py:259
 #, python-brace-format
 msgid "Separatore di campo: «{sep}» ({label})"
+msgstr ""
+
+#: ckanext/opendata_firenze_theme/helpers/search.py:21
+msgid "Dataset"
+msgstr ""
+
+#: ckanext/opendata_firenze_theme/helpers/search.py:24
+msgid "Vedi tutti i dataset"
+msgstr ""
+
+#: ckanext/opendata_firenze_theme/helpers/search.py:26
+msgid "Nessun risultato esatto: sono mostrati i dataset con termini simili."
+msgstr ""
+
+#: ckanext/opendata_firenze_theme/helpers/search.py:40
+msgid "News"
+msgstr ""
+
+#: ckanext/opendata_firenze_theme/helpers/search.py:42
+msgid "Tutte le news"
+msgstr ""
+
+#: ckanext/opendata_firenze_theme/helpers/search.py:53
+msgid "Pagine"
 msgstr ""
 
 #: ckanext/opendata_firenze_theme/templates/error_document_template.html:13
@@ -149,6 +183,7 @@ msgstr ""
 
 #: ckanext/opendata_firenze_theme/templates/error_document_template.html:20
 #: ckanext/opendata_firenze_theme/templates/package/search.html:25
+#: ckanext/opendata_firenze_theme/templates/search/index.html:29
 #: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/home/hero.html:13
 msgid "Cerca nel catalogo"
 msgstr ""
@@ -293,41 +328,43 @@ msgstr ""
 msgid ""
 "Attiva i blocchi e indica l'ordine (numeri più bassi compaiono prima). I "
 "testi sono precompilati con i valori predefiniti: puoi modificarli o "
-"svuotarli per non mostrarli. I blocchi senza contenuto (es. News senza post) "
-"restano nascosti."
+"svuotarli per non mostrarli. Per «I più consultati» scegli anche il periodo "
+"di riferimento (default: ultimi 12 mesi). I blocchi senza contenuto (es. News"
+" senza post) restano nascosti."
 msgstr ""
 
 #: ckanext/opendata_firenze_theme/templates/admin/homepage_blocks.html:14
+#, python-brace-format
 msgid ""
 "Nel blocco «Esplora per tema» puoi usare {num} nel sottotitolo: viene "
 "sostituito dal numero di temi mostrati."
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/admin/homepage_blocks.html:19
+#: ckanext/opendata_firenze_theme/templates/admin/homepage_blocks.html:22
 msgid "Attivo"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/admin/homepage_blocks.html:20
+#: ckanext/opendata_firenze_theme/templates/admin/homepage_blocks.html:23
 msgid "Blocco"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/admin/homepage_blocks.html:21
+#: ckanext/opendata_firenze_theme/templates/admin/homepage_blocks.html:24
 msgid "Ordine"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/admin/homepage_blocks.html:22
+#: ckanext/opendata_firenze_theme/templates/admin/homepage_blocks.html:25
 msgid "Testi"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/admin/homepage_blocks.html:30
+#: ckanext/opendata_firenze_theme/templates/admin/homepage_blocks.html:33
 msgid "Ordine di"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/admin/homepage_blocks.html:36
+#: ckanext/opendata_firenze_theme/templates/admin/homepage_blocks.html:46
 msgid "es. /dataset?q=... oppure https://..."
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/admin/homepage_blocks.html:46
+#: ckanext/opendata_firenze_theme/templates/admin/homepage_blocks.html:57
 msgid "Salva"
 msgstr ""
 
@@ -376,7 +413,7 @@ msgid_plural "{num} dataset pubblicati nel catalogo"
 msgstr[0] ""
 msgstr[1] ""
 
-#: ckanext/opendata_firenze_theme/templates/annuario/index.html:48
+#: ckanext/opendata_firenze_theme/templates/annuario/index.html:49
 msgid "Nessun dataset di questo capitolo è presente nel catalogo."
 msgstr ""
 
@@ -503,186 +540,186 @@ msgstr ""
 msgid "Pubblicato il"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/package/read.html:33
+#: ckanext/opendata_firenze_theme/templates/package/read.html:34
 msgid "Punto"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/package/read.html:33
+#: ckanext/opendata_firenze_theme/templates/package/read.html:34
 msgid "Area"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/package/read.html:33
+#: ckanext/opendata_firenze_theme/templates/package/read.html:34
 msgid "Linea"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/package/read.html:37
+#: ckanext/opendata_firenze_theme/templates/package/read.html:38
 msgid "Profilo italiano del vocabolario DCAT"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/package/read.html:38
+#: ckanext/opendata_firenze_theme/templates/package/read.html:39
 msgid "Ereditati dai processi ETL / MetaRepo"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/package/read.html:56
-#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/home/dataset-card.html:41
+#: ckanext/opendata_firenze_theme/templates/package/read.html:57
+#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/home/dataset-card.html:46
 msgid "Serie"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/package/read.html:58
+#: ckanext/opendata_firenze_theme/templates/package/read.html:59
 msgid "Dataset:"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/package/read.html:64
+#: ckanext/opendata_firenze_theme/templates/package/read.html:65
 msgid "Vedi su mappa"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/package/read.html:68
+#: ckanext/opendata_firenze_theme/templates/package/read.html:69
 #: ckanext/opendata_firenze_theme/templates/package/resource_read.html:40
 #: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/dataset/resource_row.html:33
 msgid "Scarica"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/package/read.html:77
+#: ckanext/opendata_firenze_theme/templates/package/read.html:78
 #: ckanext/opendata_firenze_theme/templates/package/resource_read.html:43
 msgid "Gestisci"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/package/read.html:80
+#: ckanext/opendata_firenze_theme/templates/package/read.html:81
 msgid "Gruppi"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/package/read.html:92
+#: ckanext/opendata_firenze_theme/templates/package/read.html:93
 msgid "Viste del dataset"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/package/read.html:93
+#: ckanext/opendata_firenze_theme/templates/package/read.html:94
 msgid "Vista essenziale"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/package/read.html:94
+#: ckanext/opendata_firenze_theme/templates/package/read.html:95
 msgid "Metadati avanzati"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/package/read.html:98
-#: ckanext/opendata_firenze_theme/templates/package/read.html:132
+#: ckanext/opendata_firenze_theme/templates/package/read.html:99
+#: ckanext/opendata_firenze_theme/templates/package/read.html:133
 msgid "Descrizione"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/package/read.html:102
 #: ckanext/opendata_firenze_theme/templates/package/read.html:103
+#: ckanext/opendata_firenze_theme/templates/package/read.html:104
 msgid "Mostra tutto"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/package/read.html:102
+#: ckanext/opendata_firenze_theme/templates/package/read.html:103
 msgid "Mostra meno"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/package/read.html:107
+#: ckanext/opendata_firenze_theme/templates/package/read.html:108
 msgid "Nessuna descrizione disponibile."
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/package/read.html:111
+#: ckanext/opendata_firenze_theme/templates/package/read.html:112
 msgid "Risorse scaricabili"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/package/read.html:113
+#: ckanext/opendata_firenze_theme/templates/package/read.html:114
 msgid ""
 "Il dato si aggiorna in tempo reale; il file scaricato resta fermo al momento "
 "del download."
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/package/read.html:120
+#: ckanext/opendata_firenze_theme/templates/package/read.html:121
 msgid "Questo dataset non ha risorse."
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/package/read.html:128
+#: ckanext/opendata_firenze_theme/templates/package/read.html:129
 msgid "Metadati DCAT-AP_IT"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/package/read.html:130
+#: ckanext/opendata_firenze_theme/templates/package/read.html:131
 msgid "Identificatore"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/package/read.html:131
+#: ckanext/opendata_firenze_theme/templates/package/read.html:132
 msgid "Titolo"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/package/read.html:133
+#: ckanext/opendata_firenze_theme/templates/package/read.html:134
 #: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/dataset/aside.html:27
 msgid "Tema DCAT-AP_IT"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/package/read.html:134
+#: ckanext/opendata_firenze_theme/templates/package/read.html:135
 msgid "Titolare del dato"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/package/read.html:135
+#: ckanext/opendata_firenze_theme/templates/package/read.html:136
 msgid "Punto di contatto"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/package/read.html:136
+#: ckanext/opendata_firenze_theme/templates/package/read.html:137
 #: ckanext/opendata_firenze_theme/templates/package/resource_read.html:89
 #: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/dataset/aside.html:23
 msgid "Licenza"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/package/read.html:137
+#: ckanext/opendata_firenze_theme/templates/package/read.html:138
 msgid "Frequenza di aggiornamento"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/package/read.html:138
+#: ckanext/opendata_firenze_theme/templates/package/read.html:139
 msgid "Data di pubblicazione"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/package/read.html:139
+#: ckanext/opendata_firenze_theme/templates/package/read.html:140
 msgid "Data di ultima modifica"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/package/read.html:140
+#: ckanext/opendata_firenze_theme/templates/package/read.html:141
 msgid "Lingua"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/package/read.html:140
+#: ckanext/opendata_firenze_theme/templates/package/read.html:141
 msgid "Italiano (ITA)"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/package/read.html:141
+#: ckanext/opendata_firenze_theme/templates/package/read.html:142
 msgid "Parole chiave"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/package/read.html:142
+#: ckanext/opendata_firenze_theme/templates/package/read.html:143
 msgid "Tipo di geometria"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/package/read.html:142
+#: ckanext/opendata_firenze_theme/templates/package/read.html:143
 msgid "Non dichiarato"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/package/read.html:143
+#: ckanext/opendata_firenze_theme/templates/package/read.html:144
 msgid "Estensione spaziale"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/package/read.html:143
+#: ckanext/opendata_firenze_theme/templates/package/read.html:144
 msgid "Comune di Firenze · WGS84 / EPSG:4326"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/package/read.html:144
+#: ckanext/opendata_firenze_theme/templates/package/read.html:145
 msgid "High Value Dataset"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/package/read.html:144
+#: ckanext/opendata_firenze_theme/templates/package/read.html:145
 msgid "Sì"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/package/read.html:144
+#: ckanext/opendata_firenze_theme/templates/package/read.html:145
 msgid "No"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/package/read.html:145
+#: ckanext/opendata_firenze_theme/templates/package/read.html:146
 msgid "Serie di appartenenza"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/package/read.html:149
+#: ckanext/opendata_firenze_theme/templates/package/read.html:150
 msgid "Extras e interoperabilità"
 msgstr ""
 
@@ -773,6 +810,28 @@ msgstr ""
 msgid "Risultati della ricerca"
 msgstr ""
 
+#: ckanext/opendata_firenze_theme/templates/search/index.html:6
+#: ckanext/opendata_firenze_theme/templates/search/index.html:12
+#: ckanext/opendata_firenze_theme/templates/search/index.html:16
+msgid "Ricerca"
+msgstr ""
+
+#: ckanext/opendata_firenze_theme/templates/search/index.html:17
+msgid "Risultati per"
+msgstr ""
+
+#: ckanext/opendata_firenze_theme/templates/search/index.html:23
+msgid "Inserisci un termine per cercare dataset, news e pagine nel sito."
+msgstr ""
+
+#: ckanext/opendata_firenze_theme/templates/search/index.html:27
+msgid "Nessun risultato per"
+msgstr ""
+
+#: ckanext/opendata_firenze_theme/templates/search/index.html:28
+msgid "Prova con parole più generiche o cerca direttamente nel catalogo."
+msgstr ""
+
 #: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/account_menu.html:8
 #: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/account_menu.html:24
 msgid "Accedi"
@@ -807,16 +866,16 @@ msgstr ""
 msgid "Percorso"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/search_form.html:16
-#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/search_form.html:17
+#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/search_form.html:18
+#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/search_form.html:19
 msgid "Cerca nel sito"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/search_form.html:18
+#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/search_form.html:20
 msgid "Cerca nel sito…"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/search_form.html:26
+#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/search_form.html:28
 msgid "Avvia la ricerca"
 msgstr ""
 
@@ -856,70 +915,62 @@ msgstr ""
 msgid "Filtri di ricerca"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/catalog/facets.html:39
-msgid "Tutti"
-msgstr ""
-
-#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/catalog/facets.html:45
+#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/catalog/facets.html:42
 msgid "Filtra per"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/catalog/facets.html:54
+#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/catalog/facets.html:51
 msgid "Azzera"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/catalog/facets.html:64
-#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/catalog/no-results.html:27
+#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/catalog/facets.html:61
+#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/catalog/no-results.html:25
 msgid "Filtri attivi:"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/catalog/facets.html:68
-#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/catalog/no-results.html:29
+#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/catalog/facets.html:63
+#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/catalog/no-results.html:27
 msgid "Rimuovi filtro"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/catalog/facets.html:72
+#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/catalog/facets.html:65
 msgid "Cancella tutto"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/catalog/facets.html:79
+#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/catalog/facets.html:72
 msgid "Ordina per"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/catalog/no-results.html:19
+#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/catalog/no-results.html:17
 msgid "Nessun dataset per"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/catalog/no-results.html:20
+#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/catalog/no-results.html:18
 msgid ""
 "Prova con parole più generiche o un altro termine. Se cerchi un tema, "
 "sfoglialo dai filtri."
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/catalog/no-results.html:22
+#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/catalog/no-results.html:20
 msgid "Nessun dataset con questi filtri"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/catalog/no-results.html:23
+#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/catalog/no-results.html:21
 msgid ""
 "Nessun dataset ha tutte queste caratteristiche insieme. Togli un filtro per "
 "vedere più risultati."
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/catalog/no-results.html:35
+#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/catalog/no-results.html:33
 msgid "Azzera i filtri"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/catalog/no-results.html:38
+#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/catalog/no-results.html:36
 msgid "Svuota la ricerca"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/catalog/no-results.html:40
+#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/catalog/no-results.html:38
 msgid "Chiedi un dato mancante"
-msgstr ""
-
-#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/catalog/no-results.html:46
-msgid "I dataset più richiesti"
 msgstr ""
 
 #: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/catalog/pager.html:23
@@ -998,6 +1049,10 @@ msgstr ""
 
 #: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/dataset/aside.html:65
 msgid "Contatto"
+msgstr ""
+
+#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/dataset/meta_table.html:40
+msgid "Valore originale"
 msgstr ""
 
 #: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/dataset/preview_modal.html:15
@@ -1116,42 +1171,46 @@ msgstr ""
 msgid "Vedi tutta la serie nel catalogo"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/home/dataset-card.html:29
+#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/home/dataset-card.html:34
 msgid "Ultimo aggiornamento:"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/home/dataset-card.html:41
-#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/home/dataset-card.html:79
+#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/home/dataset-card.html:46
+#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/home/dataset-card.html:88
 msgid "in tempo reale"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/home/dataset-card.html:41
+#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/home/dataset-card.html:46
 #, python-brace-format
 msgid "Serie · {num} dataset"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/home/dataset-card.html:46
+#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/home/dataset-card.html:51
 msgid "HVD"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/home/dataset-card.html:47
+#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/home/dataset-card.html:52
 msgid "LOD"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/home/dataset-card.html:74
+#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/home/dataset-card.html:55
+msgid "Altri formati:"
+msgstr ""
+
+#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/home/dataset-card.html:83
 msgid "Aggiornato pochi minuti fa"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/home/dataset-card.html:74
+#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/home/dataset-card.html:83
 #, python-brace-format
 msgid "Aggiornato il {date}"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/home/dataset-card.html:89
+#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/home/dataset-card.html:98
 msgid "visualizzazioni"
 msgstr ""
 
-#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/home/dataset-card.html:90
+#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/home/dataset-card.html:99
 msgid "Geodati"
 msgstr ""
 
@@ -1464,14 +1523,6 @@ msgid ""
 "Endpoint, API e servizi geografici per consumare il catalogo in modo "
 "programmatico. Tutte le interfacce sono pubbliche, in sola lettura e non "
 "richiedono chiave."
-msgstr ""
-
-#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/dataset/aside.html:48
-msgid "Chi pubblica"
-msgstr ""
-
-#: ckanext/opendata_firenze_theme/templates/snippets/opendata_firenze_theme/dataset/meta_table.html:40
-msgid "Valore originale"
 msgstr ""
 
 #: ckanext/opendata_firenze_theme/templates/sviluppatori/index.html:28
