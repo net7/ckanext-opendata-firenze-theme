@@ -133,6 +133,7 @@
           (_('Descrizione'), notes),
           (_('Tema DCAT-AP_IT'), tema_label(tema) if tema else ''),
           (_('Titolare del dato'), contact.holder),
+          (_('Editore'), contact.publisher),
           (_('Punto di contatto'), contact.email),
           (_('Licenza'), pkg.license_title),
           (_('Frequenza di aggiornamento'), h.odf_frequency_label(pkg.frequency)),

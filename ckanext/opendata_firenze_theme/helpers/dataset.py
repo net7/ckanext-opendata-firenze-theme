@@ -210,14 +210,23 @@ def odf_dataset_related(pkg, limit=3, theme=None):
 
 
 def odf_dataset_contact(pkg):
-    """Titolare/struttura/contatto del dataset (dcatapit o campi nativi)."""
+    """Titolare/struttura/contatto del dataset (dcatapit o campi nativi).
+
+    La struttura preferisce il publisher DCAT (`publisher_name`): per i dataset
+    locali dcatapit sostituisce `holder_name` con il titolo dell'organizzazione,
+    quindi senza questo campo la card mostrerebbe sempre "Comune di Firenze".
+    Se il publisher manca si ricade sull'organizzazione; l'`author` non è un
+    fallback sicuro (può essere un fornitore o un ente terzo).
+    """
     organization = pkg.get("organization") or {}
+    publisher = pkg.get("publisher_name") or odf_pkg_extra(pkg, "publisher_name") or ""
     return {
         "holder": pkg.get("holder_name")
         or odf_pkg_extra(pkg, "rights_holder")
         or pkg.get("author")
         or "",
-        "structure": organization.get("title") or pkg.get("holder_identifier") or "",
+        "publisher": publisher,
+        "structure": publisher or organization.get("title") or pkg.get("holder_identifier") or "",
         "email": pkg.get("author_email")
         or pkg.get("maintainer_email")
         or odf_pkg_extra(pkg, "email")

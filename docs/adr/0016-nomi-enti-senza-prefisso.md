@@ -53,9 +53,13 @@ essere un intervento manuale una tantum.
 ## Conseguenze
 
 - L'export DCAT/API mostra "Direzione …" anche quando il dataset viene
-  ri-harvested. Per i dataset locali la card "Chi pubblica" e la riga "Titolare
-  del dato" continuano invece a mostrare il titolo dell'organizzazione
-  (comportamento di `ckanext-dcatapit`, non del tema).
+  ri-harvested. Nella scheda, "Chi pubblica → Struttura" e la riga "Editore"
+  dei metadati DCAT usano `publisher_name` (la direzione), non il titolo
+  dell'organizzazione; "Titolare"/"Titolare del dato" restano il rights holder
+  (per i dataset locali dcatapit lo sostituisce con il titolo
+  dell'organizzazione). Se `publisher_name` è vuoto, "Struttura" ricade
+  sull'organizzazione: il dato mancante va colmato a monte (harvest/backfill),
+  non inventato dal tema.
 - La normalizzazione è idempotente: un valore già pulito non cambia.
 - Le descrizioni perdono il prefisso solo nelle attribuzioni riconosciute; le
   altre frasi che contengono "Comune di Firenze -" restano invariate.

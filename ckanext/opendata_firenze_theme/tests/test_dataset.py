@@ -44,6 +44,23 @@ def test_dataset_page_renders_essential(app):
 
 @pytest.mark.ckan_config("ckan.plugins", PLUGIN)
 @pytest.mark.usefixtures("with_plugins")
+def test_dataset_page_shows_publisher(app):
+    """La scheda mostra l'editore DCAT (publisher_name), non solo l'ente."""
+    pkg = factories.Dataset(
+        title="Dataset con editore",
+        extras=[{"key": "publisher_name", "value": "Direzione Sistemi Informativi"}],
+    )
+    body = _body(app.get(f"/dataset/{pkg['name']}"))
+    assert "Chi pubblica" in body
+    assert "Direzione Sistemi Informativi" in body
+
+    advanced = _body(app.get(f"/dataset/{pkg['name']}?tab=avanzata"))
+    assert "Editore" in advanced
+    assert "Direzione Sistemi Informativi" in advanced
+
+
+@pytest.mark.ckan_config("ckan.plugins", PLUGIN)
+@pytest.mark.usefixtures("with_plugins")
 def test_dataset_page_shows_series_badge_and_panel(app):
     """La scheda collega il contesto serie a badge, riga metadati e pannello."""
     import uuid
@@ -218,6 +235,32 @@ def test_dataset_helpers(with_plugins, with_request_context):
         helpers.odf_pkg_extra({"serie": "TOP", "extras": [{"key": "serie", "value": "S"}]}, "serie")
         == "S"
     )
+
+    # "Chi pubblica": la struttura è il publisher DCAT, non l'organizzazione
+    contact = helpers.odf_dataset_contact(
+        {
+            "holder_name": "Comune di Firenze",
+            "publisher_name": "Direzione Sistemi Informativi",
+            "organization": {"title": "Comune di Firenze"},
+            "author_email": "dati@comune.fi.it",
+        }
+    )
+    assert contact["holder"] == "Comune di Firenze"
+    assert contact["publisher"] == "Direzione Sistemi Informativi"
+    assert contact["structure"] == "Direzione Sistemi Informativi"
+    assert contact["email"] == "dati@comune.fi.it"
+
+    fallback = helpers.odf_dataset_contact(
+        {"holder_name": "Comune di Firenze", "organization": {"title": "Comune di Firenze"}}
+    )
+    assert fallback["publisher"] == ""
+    assert fallback["structure"] == "Comune di Firenze"
+
+    from_extra = helpers.odf_dataset_contact(
+        {"holder_name": "X", "extras": [{"key": "publisher_name", "value": "Direzione Cultura"}]}
+    )
+    assert from_extra["publisher"] == "Direzione Cultura"
+    assert from_extra["structure"] == "Direzione Cultura"
 
 
 @pytest.mark.ckan_config("ckan.plugins", PLUGIN)
