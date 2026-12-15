@@ -59,3 +59,34 @@ def test_wms_layer_from_description_with_trailing_punctuation():
 )
 def test_wms_layer_absent(res):
     assert helpers.odf_wms_layer(res) is None
+
+
+def test_shp_crs_from_spatial_reference_system():
+    assert (
+        helpers.odf_shp_crs(
+            {"extras": [{"key": "spatial-reference-system", "value": "ROMA40/OVEST"}]}
+        )
+        == "3003"
+    )
+    assert helpers.odf_shp_crs({"spatial-reference-system": " roma40/ovest "}) == "3003"
+    assert (
+        helpers.odf_shp_crs({"extras": [{"key": "spatial-reference-system", "value": "WGS84"}]})
+        == "4326"
+    )
+    assert (
+        helpers.odf_shp_crs({"extras": [{"key": "spatial-reference-system", "value": "WGS84/UTM"}]})
+        == "32632"
+    )
+    assert (
+        helpers.odf_shp_crs(
+            {"extras": [{"key": "spatial-reference-system", "value": "ROMA40/EST"}]}
+        )
+        == "3004"
+    )
+    assert (
+        helpers.odf_shp_crs(
+            {"extras": [{"key": "spatial-reference-system", "value": "sconosciuto"}]}
+        )
+        == ""
+    )
+    assert helpers.odf_shp_crs({}) == ""

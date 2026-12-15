@@ -8,6 +8,7 @@
 
 {% block scripts %}
   {{ super() }}
+  {% set shp_crs = h.odf_shp_crs(package) %}
   <script>
     (function () {
       var config = {};
@@ -21,6 +22,14 @@
       }
       if (window.preload_resource && !window.preload_resource.encoding && !config.encoding) {
         window.preload_resource.encoding = 'windows-1252';
+      }
+      {# Gli shapefile del vecchio portale sono in Gauss-Boaga ma spesso lo ZIP
+         non contiene il .prj: il CRS arriva da `spatial-reference-system` del
+         dataset. Le definizioni EPSG sono nel bundle del viewer (patch 0014),
+         così non serve una richiesta a epsg.io. #}
+      var shpCrs = '{{ shp_crs }}';
+      if (window.preload_resource && shpCrs && !window.preload_resource.resource_crs) {
+        window.preload_resource.resource_crs = shpCrs;
       }
     })();
   </script>

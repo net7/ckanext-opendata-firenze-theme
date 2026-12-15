@@ -86,6 +86,7 @@ from .home_sections import odf_home_sections
 from .map import (
     odf_dataset_map_resource,
     odf_format_is_geo,
+    odf_shp_crs,
     odf_views_map_first,
     odf_wms_layer,
 )

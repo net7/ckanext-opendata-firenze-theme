@@ -9,6 +9,7 @@ risolto (vedi ADR 0018 nel repo `opendata-firenze-config`).
 
 import re
 
+from . import _common
 from .constants import GEO_FORMATS_UPPER, GEOJSON_FORMATS_UPPER, MAP_VIEW_TYPES
 from .resource import odf_resource_has_map_view
 
@@ -129,6 +130,28 @@ def odf_views_map_first(views):
     return sorted(views, key=lambda view: 0 if is_map_view(view.get("view_type")) else 1)
 
 
+# `spatial-reference-system` del vecchio portale -> EPSG per il viewer SHP.
+# I valori sono quelli presenti nei metadati harvestati (ROMA40/OVEST è
+# Gauss-Boaga Ovest, Firenze; WGS84/UTM si assume il fuso 32N di Firenze).
+SRS_EPSG = {
+    "ROMA40/OVEST": "3003",
+    "ROMA40/EST": "3004",
+    "WGS84": "4326",
+    "WGS84/UTM": "32632",
+}
+
+
+def odf_shp_crs(pkg):
+    """EPSG per il viewer SHP dedotto da `spatial-reference-system`.
+
+    Serve quando lo ZIP non contiene il `.prj` (i file del vecchio portale sono
+    in Gauss-Boaga senza `.prj`): il viewer, senza CRS, assume WGS84 e lascia
+    la mappa vuota. Ritorna '' se il metadato manca o non è mappato.
+    """
+    raw = _common.pkg_field(pkg, "spatial-reference-system") or ""
+    return SRS_EPSG.get(str(raw).strip().upper(), "")
+
+
 def odf_wms_layer(res):
     """Layer WMS della risorsa: fragment `#layer`, poi descrizione legacy.
 
@@ -150,6 +173,7 @@ def odf_wms_layer(res):
 # derivato da questi mapping.
 HELPERS = {
     "odf_wms_layer": odf_wms_layer,
+    "odf_shp_crs": odf_shp_crs,
     "odf_format_is_geo": odf_format_is_geo,
     "odf_views_map_first": odf_views_map_first,
 }
