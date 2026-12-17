@@ -53,8 +53,9 @@ renderizzarli (ADR 0019).
 
 **Backfill runner** — il module `helpers/backfill.py` che esegue un piano di
 backfill con dry-run di default, `--limit`, isolamento degli errori, contatori
-e riepilogo. I planner restano nei moduli di dominio; `cli.py` è l'adapter
-Click/CKAN (ADR 0019).
+e riepilogo. I planner restano nei moduli di dominio; l'adapter CKAN
+`helpers/backfill_sources.py` possiede selezione candidati, ricerca con
+revisioni incluse e patch semplici; `cli.py` è l'adapter Click (ADR 0019).
 
 **Registro navigazione di shell** — il registro statico in
 `helpers/navigation.py` con le voci di header, footer e tab bar (navigazione,

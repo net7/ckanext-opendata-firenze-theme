@@ -9,6 +9,7 @@ from ckanext.opendata_firenze_theme.helpers import (
     _common,
     agents,
     backfill,
+    backfill_sources,
     mapping,
     resource,
     separator,
@@ -116,28 +117,6 @@ def cleanup_map_views(delete_, delete_all, resource_id):
     click.echo(f"Eliminate {len(to_delete)} viste duplicate.")
 
 
-def _candidates(context, dataset):
-    """Package da esaminare: uno solo, oppure quelli con la frase in descrizione."""
-    show = toolkit.get_action("package_show")
-    if dataset:
-        try:
-            yield show(context, {"id": dataset})
-        except toolkit.ObjectNotFound as exc:
-            raise click.ClickException(f"Dataset non trovato: {dataset}") from exc
-        return
-    query = (
-        model.Session.query(model.Package).filter_by(state="active").order_by(model.Package.name)
-    )
-    for pkg in query:
-        if not separator.from_notes(pkg.notes):
-            yield None
-            continue
-        try:
-            yield show(context, {"id": pkg.id})
-        except toolkit.ObjectNotFound:
-            yield None
-
-
 @click.command("odf-extract-separators")
 @click.option(
     "--apply",
@@ -174,7 +153,7 @@ def extract_separators(apply_, dataset, limit):
         return Outcome("change")
 
     backfill.execute(
-        separator.plan_backfill(_candidates(context, dataset)),
+        separator.plan_backfill(backfill_sources.separator_candidates(context, dataset)),
         apply=apply_,
         limit=limit,
         apply_entry=apply_entry,
@@ -182,25 +161,6 @@ def extract_separators(apply_, dataset, limit):
         error_echo=lambda message: click.echo(message, err=True),
         summary=separator.backfill_summary,
     )
-
-
-def _package_candidates(context, dataset):
-    """Package da esaminare: uno solo, oppure tutti gli attivi."""
-    show = toolkit.get_action("package_show")
-    if dataset:
-        try:
-            yield show(context, {"id": dataset})
-        except toolkit.ObjectNotFound as exc:
-            raise click.ClickException(f"Dataset non trovato: {dataset}") from exc
-        return
-    query = (
-        model.Session.query(model.Package.id).filter_by(state="active").order_by(model.Package.name)
-    )
-    for (pkg_id,) in query:
-        try:
-            yield show(context, {"id": pkg_id})
-        except toolkit.ObjectNotFound:
-            yield None
 
 
 @click.command("odf-normalize-agents")
@@ -229,32 +189,15 @@ def normalize_agents(apply_, dataset, limit):
     catalogo. Senza `--apply` è un dry-run.
     """
     context = {"ignore_auth": True}
-    patch = toolkit.get_action("package_patch")
-
-    def apply_entry(entry):
-        patch(context, entry.payload)
-        return Outcome("change")
-
     backfill.execute(
-        agents.plan_backfill(_package_candidates(context, dataset)),
+        agents.plan_backfill(backfill_sources.package_candidates(context, dataset)),
         apply=apply_,
         limit=limit,
-        apply_entry=apply_entry,
+        apply_entry=backfill_sources.apply_patch(context, "package_patch"),
         echo=click.echo,
         error_echo=lambda message: click.echo(message, err=True),
         summary=agents.backfill_summary,
     )
-
-
-def _resource_candidates(dataset):
-    """Risorse da esaminare: tutte le attive o quelle di un dataset."""
-    query = model.Session.query(model.Resource).filter_by(state="active")
-    if dataset:
-        pkg = model.Package.get(dataset)
-        if pkg is None:
-            raise click.ClickException(f"Dataset non trovato: {dataset}")
-        query = query.filter(model.Resource.package_id == pkg.id)
-    return query.order_by(model.Resource.package_id, model.Resource.position)
 
 
 @click.command("odf-normalize-resource-names")
@@ -284,52 +227,15 @@ def normalize_resource_names(apply_, dataset, limit):
     viene ricavato solo se `format` è vuoto. Senza `--apply` è un dry-run.
     """
     context = {"ignore_auth": True}
-    patch = toolkit.get_action("resource_patch")
-
-    def apply_entry(entry):
-        patch(context, entry.payload)
-        return Outcome("change")
-
     backfill.execute(
-        resource.plan_backfill(_resource_candidates(dataset)),
+        resource.plan_backfill(backfill_sources.resource_candidates(dataset)),
         apply=apply_,
         limit=limit,
-        apply_entry=apply_entry,
+        apply_entry=backfill_sources.apply_patch(context, "resource_patch"),
         echo=click.echo,
         error_echo=lambda message: click.echo(message, err=True),
         summary=resource.backfill_summary,
     )
-
-
-def _all_packages(context, rows=1000):
-    """Package attivi (con extras) via package_search paginato.
-
-    Include anche le revisioni temporali: il plugin del tema le nasconde dal
-    catalogo con `hide_revisions`, che lascia passare il filtro solo quando il
-    campo `extras_is_version_of` compare esplicitamente nella query. Il backfill
-    deve vederle per non classificarle come mancanti.
-    """
-    search = toolkit.get_action("package_search")
-    packages = []
-    start = 0
-    while True:
-        data = search(
-            context,
-            {
-                "q": "*:*",
-                "fq": "*:* OR extras_is_version_of:*",
-                "rows": rows,
-                "start": start,
-                "include_private": True,
-                "include_drafts": True,
-            },
-        )
-        batch = data.get("results") or []
-        packages.extend(batch)
-        start += len(batch)
-        if len(batch) < rows:
-            break
-    return packages
 
 
 @click.command("odf-backfill-mapping")
@@ -373,7 +279,7 @@ def backfill_mapping(annuario_path, serie_path, apply_, limit):
         raise click.ClickException(str(exc)) from exc
 
     context = {"ignore_auth": True}
-    packages = _all_packages(context)
+    packages = backfill_sources.all_packages(context)
     index, duplicates = mapping.package_index(packages)
     existing_by_identifier = {
         identifier: _common._pkg_extras(pkg) for identifier, pkg in index.items()

@@ -18,7 +18,9 @@ scrittura degli extras duplicata fra mapping, separatore e agenti.
    dry-run di default, `--limit`, isolamento degli errori per elemento,
    contatori e riga di riepilogo. I planner restano nei moduli di dominio
    (`mapping`, `separator`, `agents`, `resource`) e `cli.py` resta un adapter
-   Click/CKAN sottile. I comandi `odf-extract-separators`,
+   Click sottile. L'adapter CKAN `helpers/backfill_sources.py` possiede
+   selezione dei candidati, ricerca con revisioni incluse (policy esplicita in
+   `query.include_revisions`) e patch semplici condivisi. I comandi `odf-extract-separators`,
    `odf-normalize-agents`, `odf-normalize-resource-names` e
    `odf-backfill-mapping` mantengono nomi, opzioni, output ed exit code;
    `odf-cleanup-map-views` ha semantica diversa e resta fuori dal runner.

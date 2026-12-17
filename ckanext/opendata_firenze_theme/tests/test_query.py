@@ -33,6 +33,17 @@ def test_hide_revisions_bypass_when_explicit(with_plugins):
 
 
 @pytest.mark.ckan_config("ckan.plugins", PLUGIN)
+def test_include_revisions_is_explicit_policy(with_plugins):
+    """L'inclusione delle revisioni viaggia come opzione di query, non come fq."""
+    from ckanext.opendata_firenze_theme.helpers import query
+
+    params = query.include_revisions({"fq": "capacity:public"})
+    assert query.INCLUDE_REVISIONS in params
+    assert query.hide_revisions(params) == {"fq": "capacity:public"}
+    assert query.INCLUDE_REVISIONS not in params
+
+
+@pytest.mark.ckan_config("ckan.plugins", PLUGIN)
 def test_dataset_facets_use_publisher_for_chi_pubblica(with_plugins, with_request_context):
     """Le faccette del tema stanno subito dopo l'editore DCAT "Chi pubblica"."""
     from ckanext.opendata_firenze_theme.helpers import query

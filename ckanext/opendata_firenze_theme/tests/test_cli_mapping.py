@@ -169,7 +169,7 @@ def test_backfill_mapping_apply_uses_real_extras_from_package_show(
     tmp_path, purge_after, monkeypatch
 ):
     """Il patch non riusa gli extras appiattiti di package_search."""
-    from ckanext.opendata_firenze_theme import cli
+    from ckanext.opendata_firenze_theme.helpers import backfill_sources
 
     tag = uuid.uuid4().hex[:8]
     ident = f"c_d612:D.PATCH.{tag}"
@@ -201,7 +201,7 @@ def test_backfill_mapping_apply_uses_real_extras_from_package_show(
             {"key": "name", "value": pkg["name"]},
         ],
     }
-    monkeypatch.setattr(cli, "_all_packages", lambda context: [fake_search])
+    monkeypatch.setattr(backfill_sources, "all_packages", lambda context: [fake_search])
     result = CliRunner().invoke(
         backfill_mapping,
         ["--annuario", str(annuario), "--serie", str(serie), "--apply"],
@@ -216,7 +216,7 @@ def test_backfill_mapping_apply_uses_real_extras_from_package_show(
 @pytest.mark.usefixtures("with_plugins")
 def test_backfill_mapping_rechecks_conflicts_before_apply(tmp_path, purge_after, monkeypatch):
     """Un conflitto emerso tra search e apply non viene sovrascritto."""
-    from ckanext.opendata_firenze_theme import cli
+    from ckanext.opendata_firenze_theme.helpers import backfill_sources
 
     tag = uuid.uuid4().hex[:8]
     ident = f"c_d612:D.STALE.{tag}"
@@ -248,7 +248,7 @@ def test_backfill_mapping_rechecks_conflicts_before_apply(tmp_path, purge_after,
         "name": pkg["name"],
         "extras": [{"key": "identifier", "value": ident}],
     }
-    monkeypatch.setattr(cli, "_all_packages", lambda context: [fake_search])
+    monkeypatch.setattr(backfill_sources, "all_packages", lambda context: [fake_search])
     result = CliRunner().invoke(
         backfill_mapping,
         ["--annuario", str(annuario), "--serie", str(serie), "--apply"],

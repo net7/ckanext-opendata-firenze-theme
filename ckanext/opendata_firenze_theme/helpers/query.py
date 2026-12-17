@@ -24,6 +24,7 @@ _FUZZY_TERM_RE = re.compile(r"^\w+$", re.UNICODE)
 FEATURES = "odf_features"
 SERIES = "odf_series"
 REVISION = "extras_is_version_of"
+INCLUDE_REVISIONS = "_odf_include_revisions"
 SERIES_EXTRA = "extras_serie"
 CHAPTER = "extras_capitolo"
 THEME = "dcat_theme"
@@ -160,6 +161,13 @@ def chapter_any():
     return f"{CHAPTER}:[* TO *]"
 
 
+def include_revisions(search_params):
+    """Chiede esplicitamente di includere le revisioni temporali nella ricerca."""
+    params = dict(search_params)
+    params[INCLUDE_REVISIONS] = True
+    return params
+
+
 def hide_revisions(search_params):
     """Nasconde dal catalogo le revisioni temporali (dataset con `is_version_of`).
 
@@ -167,7 +175,10 @@ def hide_revisions(search_params):
     visibile in catalogo; le revisioni precedenti lo puntano e qui vengono
     escluse. Restano raggiungibili dal pannello "Revisioni temporali", che
     cerca esplicitamente il campo: in quel caso il filtro non si applica.
+    L'opzione esplicita `include_revisions` ha la precedenza.
     """
+    if search_params.pop(INCLUDE_REVISIONS, False):
+        return search_params
     haystack = " ".join(str(search_params.get(key) or "") for key in ("q", "fq"))
     if REVISION in haystack:
         return search_params
