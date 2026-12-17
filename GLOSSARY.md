@@ -86,3 +86,41 @@ TAB, `|`), mostrato sulle risorse CSV come nel mockup. Se l'extra manca si legge
 la descrizione (`Il separatore delle risorse CSV è ...`); se nessuno dei due lo
 dichiara, il campo non viene mostrato. L'estrazione vive in
 `helpers/separator.py`; il post-processing dell'harvest la persiste (ADR 0015).
+
+**Catalog view** — il modello pronto della pagina catalogo (`odf_catalog_view`):
+faccette con URL risolti, filtri attivi rimovibili, criteri di ordinamento,
+conteggi serie e card già composte. I template del catalogo non leggono più
+direttamente `request.args` o i dict del package.
+
+**Card model** — il dict che rappresenta una card dataset (`odf_card_model` /
+`odf_card_models`): formati visibili con overflow `+N`, tono geo, badge serie,
+data e link pronti. È condiviso da catalogo, home, annuario e ricerca.
+
+**Viewer preload** — il contesto risolto dal module `viewer` e serializzato
+una sola volta in `preload_resource` per i viewer SHP, OpenLayers e GeoJSON:
+encoding DBF, CRS, layer WMS e definizioni proj4. Il JS si limita a registrare
+le definizioni.
+
+**Registro CRS** — l'unica tabella Python di mapping tra
+`spatial-reference-system` del vecchio portale, codici EPSG e definizioni
+proj4 (`helpers/viewer.py`). Alimenta sia gli helper Python sia il preload dei
+viewer.
+
+**Agente DCAT** — il record `{role, name, identifier, label}` di un publisher o
+creator DCAT, con nome localizzato e identificatore opzionale. Nasce in
+`helpers/agents.py` e viene usato da normalizzazione, extra leggibili e «Chi
+pubblica» con la precedenza di ADR 0016.
+
+**Collector scheda/risorsa** — i modelli pronti di `odf_dataset_page` e
+`odf_resource_page`: lì vivono note, tag, righe dei metadati, riepilogo
+dell'aside, righe risorsa, viste e motivo dell'anteprima; i template rendono
+soltanto i valori.
+
+**Motivo anteprima** — codice che spiega perché una risorsa non ha anteprima
+(`datastore`, `no-view`, `geo`, `external`, `unsupported`, `generic`). La
+decisione e il testo tradotto vivono in `helpers/resource.py` e sono condivisi
+da modale e scheda risorsa.
+
+**Pin e worktree** — le estensioni CKAN sono fissate in `ckan/Dockerfile` e
+lette dalla libreria bash `bin/lib/extensions.sh`; gli script di verifica
+creano worktree temporanei con le stesse primitive (ADR 0026 nel repo config).
