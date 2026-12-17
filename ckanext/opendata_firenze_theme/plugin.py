@@ -129,6 +129,7 @@ class OpendataFirenzeThemePlugin(plugins.SingletonPlugin):
             cli.extract_separators,
             cli.normalize_agents,
             cli.normalize_resource_names,
+            cli.backfill_mapping,
         ]
 
     # IAuthFunctions

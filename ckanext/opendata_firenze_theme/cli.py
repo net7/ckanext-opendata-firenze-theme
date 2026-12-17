@@ -7,7 +7,13 @@ from ckan import model
 from ckan.lib.datapreview import get_view_plugin
 from ckan.plugins import toolkit
 
-from ckanext.opendata_firenze_theme.helpers import _common, agents, resource, separator
+from ckanext.opendata_firenze_theme.helpers import (
+    _common,
+    agents,
+    mapping,
+    resource,
+    separator,
+)
 from ckanext.opendata_firenze_theme.helpers.map import GENERIC_MAP_VIEW_TYPES
 
 
@@ -352,4 +358,185 @@ def normalize_resource_names(apply_, dataset, limit):
     verb = "Aggiornate" if apply_ else "Da aggiornare"
     click.echo(
         f"{verb}: {counts['changed']}; già pulite: {counts['clean']}; errori: {counts['errors']}."
+    )
+
+
+def _all_packages(context, rows=1000):
+    """Package attivi (con extras) via package_search paginato.
+
+    Include anche le revisioni temporali: il plugin del tema le nasconde dal
+    catalogo con `hide_revisions`, che lascia passare il filtro solo quando il
+    campo `extras_is_version_of` compare esplicitamente nella query. Il backfill
+    deve vederle per non classificarle come mancanti.
+    """
+    search = toolkit.get_action("package_search")
+    packages = []
+    start = 0
+    while True:
+        data = search(
+            context,
+            {
+                "q": "*:*",
+                "fq": "*:* OR extras_is_version_of:*",
+                "rows": rows,
+                "start": start,
+                "include_private": True,
+                "include_drafts": True,
+            },
+        )
+        batch = data.get("results") or []
+        packages.extend(batch)
+        start += len(batch)
+        if len(batch) < rows:
+            break
+    return packages
+
+
+def _package_index(packages):
+    """identifier -> package; restituisce anche gli identifier duplicati."""
+    index = {}
+    duplicates = set()
+    for pkg in packages:
+        identifier = _common.pkg_field(pkg, "identifier")
+        identifier = str(identifier or "").strip()
+        if not identifier:
+            continue
+        if identifier in index:
+            duplicates.add(identifier)
+            index.pop(identifier, None)
+            continue
+        if identifier not in duplicates:
+            index[identifier] = pkg
+    return index, duplicates
+
+
+@click.command("odf-backfill-mapping")
+@click.option(
+    "--annuario",
+    "annuario_path",
+    required=True,
+    type=click.Path(exists=True, dir_okay=False),
+    help="CSV annuario-capitoli.csv (dataset -> capitolo).",
+)
+@click.option(
+    "--serie",
+    "serie_path",
+    required=True,
+    type=click.Path(exists=True, dir_okay=False),
+    help="CSV serie.csv (membro -> serie).",
+)
+@click.option(
+    "--apply",
+    "apply_",
+    is_flag=True,
+    help="Scrive gli extras (default: dry-run).",
+)
+@click.option(
+    "--limit",
+    type=int,
+    default=0,
+    help="Limita il numero di dataset aggiornati (0 = tutti).",
+)
+def backfill_mapping(annuario_path, serie_path, apply_, limit):
+    """Backfill di capitolo Annuario e serie dai CSV di abbinamento.
+
+    L'abbinamento usa l'`identifier` del package (non il nome). Scrive solo i
+    campi mancanti o già uguali; i valori diversi vengono segnalati come
+    conflitto e mai sovrascritti. I membri delle serie Annuario senza capitolo
+    vengono solo segnalati per la decisione manuale. Senza `--apply` è dry-run.
+    """
+    try:
+        mapping_data = mapping.load_mapping(annuario_path, serie_path)
+    except (OSError, ValueError) as exc:
+        raise click.ClickException(str(exc)) from exc
+
+    context = {"ignore_auth": True}
+    packages = _all_packages(context)
+    index, duplicates = _package_index(packages)
+    existing_by_identifier = {
+        identifier: _common._pkg_extras(pkg) for identifier, pkg in index.items()
+    }
+
+    counts = {
+        "changed": 0,
+        "clean": 0,
+        "conflicts": 0,
+        "missing": 0,
+        "ambiguous": 0,
+        "review": 0,
+        "errors": 0,
+    }
+    patch = toolkit.get_action("package_patch")
+    show = toolkit.get_action("package_show")
+
+    for identifier, desired in mapping_data["fields"].items():
+        if identifier in duplicates:
+            counts["ambiguous"] += 1
+            click.echo(f"ambiguo\t{identifier}")
+            continue
+        pkg = index.get(identifier)
+        if pkg is None:
+            counts["missing"] += 1
+            staging_name = (
+                mapping_data["chapters"].get(identifier, {})
+                or mapping_data["series_members"].get(identifier, {})
+            ).get("staging_name", "")
+            click.echo(f"mancante\t{identifier}\t{staging_name}")
+            continue
+        name = pkg.get("name") or identifier
+        current = None
+        if apply_:
+            try:
+                # package_search appiattisce negli extras anche i campi dello
+                # schema (es. identifier, publisher_name): per il patch servono
+                # gli extras veri del package, altrimenti la validazione CKAN
+                # li rifiuta come duplicati dei campi schema. Rileggere qui
+                # ricalcola anche i conflitti sullo stato corrente, non su uno
+                # snapshot della ricerca potenzialmente vecchio.
+                current = show(context, {"id": pkg["id"]})
+            except Exception as exc:  # noqa: BLE001 - un dataset rotto non ferma il backfill
+                counts["errors"] += 1
+                click.echo(f"Errore su {name}: {exc}", err=True)
+                continue
+            existing = _common._pkg_extras(current)
+        else:
+            existing = existing_by_identifier[identifier]
+        changes, conflicts = mapping.compute_changes(existing, desired)
+        if conflicts:
+            counts["conflicts"] += 1
+            for key, (old_value, proposed) in conflicts.items():
+                click.echo(f"conflitto\t{name}\t{key}\t{old_value!r} != {proposed!r}")
+        if not changes:
+            if not conflicts:
+                counts["clean"] += 1
+            continue
+
+        if not apply_:
+            counts["changed"] += 1
+            click.echo(f"{name}\t{','.join(changes)}")
+        else:
+            try:
+                new_extras = mapping.update_extras(current.get("extras") or [], changes)
+                patch(context, {"id": pkg["id"], "extras": new_extras})
+                counts["changed"] += 1
+            except Exception as exc:  # noqa: BLE001 - un dataset rotto non ferma il backfill
+                counts["errors"] += 1
+                click.echo(f"Errore su {name}: {exc}", err=True)
+        if limit and counts["changed"] >= limit:
+            break
+
+    candidates = mapping.series_chapter_candidates(mapping_data, existing_by_identifier)
+    for _identifier, info in candidates.items():
+        counts["review"] += 1
+        click.echo(
+            f"da_decidere\t{info['staging_name']}\t"
+            f"capitolo serie {info['serie_titolo']} -> {info['capitolo']}"
+        )
+
+    verb = "Aggiornati" if apply_ else "Da aggiornare"
+    click.echo(
+        f"{verb}: {counts['changed']}; già allineati: {counts['clean']}; "
+        f"conflitti: {counts['conflicts']}; mancanti: {counts['missing']}; "
+        f"ambigui: {counts['ambiguous']}; da decidere: {counts['review']}; "
+        f"errori: {counts['errors']}."
     )
