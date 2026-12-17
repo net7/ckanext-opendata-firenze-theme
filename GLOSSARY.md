@@ -36,9 +36,11 @@ viewer generici, che non vanno mostrati quando il dedicato è presente sulla
 stessa risorsa.
 
 **Serie** — insieme di dataset collegati da un indicatore comune, dichiarato
-dall'extra `serie`. Scelta provvisoria in attesa di DP07 (ADR 0012 nel repo
-`opendata-firenze-config`). Nel catalogo è la faccetta “Serie” (campo
-`odf_series`).
+dall'extra `serie` (con `serie_identifier`/`serie_name`/`serie_titolo` per il
+mapping dal portale attuale). Scelta provvisoria in attesa di DP07 (ADR 0012
+nel repo `opendata-firenze-config`). Nel catalogo è la faccetta “Serie” (campo
+`odf_series`). **Per ora anche le annualità sono gestite come serie**: non
+vengono convertite automaticamente in revisioni temporali (`is_version_of`).
 
 **Revisione temporale** — edizione precedente di un dataset, collegata al
 dataset corrente con `dct:isVersionOf` (`is_version_of`). Le revisioni non
