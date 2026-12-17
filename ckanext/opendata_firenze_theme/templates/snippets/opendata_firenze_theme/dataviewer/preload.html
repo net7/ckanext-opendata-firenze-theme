@@ -1,0 +1,6 @@
+{#- Unico punto di iniezione di `preload_resource` per i viewer geografici:
+    il dict arriva già risolto da `h.odf_viewer_preload` (encoding, CRS,
+    layer WMS e definizioni proj4) e viene serializzato una sola volta. -#}
+<script>
+  var preload_resource = {{ preload | tojson }};
+</script>

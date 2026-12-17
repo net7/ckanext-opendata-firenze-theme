@@ -1,19 +1,16 @@
 {#
-  Il viewer WMS di ckanext-geoview seleziona il layer dal fragment `#layer`
-  dell'URL oppure, per i dati del vecchio portale, dal pattern
-  "Il Layer di riferimento è ..." nella descrizione. La risoluzione sta
-  nell'helper Python `h.odf_wms_layer`, così è testabile e la patch JS legge
-  solo il valore già risolto (ADR 0018 nel repo opendata-firenze-config).
+  Preload del viewer OpenLayers risolto dal tema: il layer WMS (fragment
+  `#layer` o descrizione legacy) e le definizioni proj4 arrivano in
+  `preload_resource` dal module viewer (ADR 0018).
 #}
 {% ckan_extends %}
 
-{% block scripts %}
+{% block page %}
   {{ super() }}
-  <script>
-    (function () {
-      if (window.preload_resource) {
-        window.preload_resource.wms_layer = {{ h.odf_wms_layer(resource or c.resource) | tojson }};
-      }
-    })();
-  </script>
+  {% asset 'opendata_firenze_theme/opendata_firenze_theme-viewer-crs' %}
+{% endblock %}
+
+{% block scripts %}
+  {% set preload = h.odf_viewer_preload(resource or c.resource, package, 'openlayers') %}
+  {% snippet 'snippets/opendata_firenze_theme/dataviewer/preload.html', preload=preload %}
 {% endblock %}

@@ -452,12 +452,15 @@ def test_preview_modal_shows_the_reason_and_the_download(open_page):
     )
 
 
-def test_geojson_crs_registers_projected_definitions(open_page):
-    """Il viewer GeoJSON conosce i CRS proiettati del portale storico."""
+def test_viewer_crs_registers_definitions_from_preload(open_page):
+    """Il bundle registra in proj4 i CRS serializzati dal tema nel preload."""
     page = open_page(
         "<div></div>",
-        scripts=("geojson-crs.js",),
-        init_script=_PROJ4_STUB,
+        scripts=("viewer-crs.js",),
+        init_script=_PROJ4_STUB
+        + "window.preload_resource = {proj4_defs: {"
+        + "'EPSG:3003': '+proj=tmerc +lat_0=0 +lon_0=9',"
+        + "'EPSG:7791': '+proj=utm +zone=32'}};",
     )
     codes = page.evaluate("() => Object.keys(proj4.defs)")
     assert "EPSG:3003" in codes
@@ -465,11 +468,20 @@ def test_geojson_crs_registers_projected_definitions(open_page):
     assert page.evaluate("() => proj4.defs['EPSG:3003'].startsWith('+proj=tmerc')")
 
 
-def test_geojson_crs_keeps_existing_definitions(open_page):
+def test_viewer_crs_keeps_existing_definitions(open_page):
     """Una definizione gia' presente non viene sovrascritta."""
     page = open_page(
         "<div></div>",
-        scripts=("geojson-crs.js",),
-        init_script=_PROJ4_STUB + "proj4.defs['EPSG:3003'] = 'custom';",
+        scripts=("viewer-crs.js",),
+        init_script=_PROJ4_STUB
+        + "proj4.defs['EPSG:3003'] = 'custom';"
+        + "window.preload_resource = {proj4_defs: {"
+        + "'EPSG:3003': '+proj=tmerc +lat_0=0 +lon_0=9'}};",
     )
     assert page.evaluate("() => proj4.defs['EPSG:3003']") == "custom"
+
+
+def test_viewer_crs_without_preload_is_a_noop(open_page):
+    """Senza preload_resource il bundle non rompe la pagina."""
+    page = open_page("<div></div>", scripts=("viewer-crs.js",), init_script=_PROJ4_STUB)
+    assert page.evaluate("() => Object.keys(proj4.defs).length") == 0

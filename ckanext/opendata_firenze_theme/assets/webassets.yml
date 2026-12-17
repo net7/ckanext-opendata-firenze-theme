@@ -40,10 +40,11 @@ opendata_firenze_theme-js:
     preload:
       - base/main
 
-# Caricato solo nel viewer GeoJSON (dataviewer/geojson.html): registra i CRS
-# proiettati prima che proj4leaflet costruisca il layer.
-opendata_firenze_theme-geojson-crs:
+# Caricato nei viewer geo (SHP, OpenLayers, GeoJSON): registra in proj4 le
+# definizioni CRS arrivate da `preload_resource.proj4_defs` prima che il viewer
+# costruisca il layer.
+opendata_firenze_theme-viewer-crs:
   filters: rjsmin
-  output: opendata_firenze_theme/%(version)s-geojson_crs.js
+  output: opendata_firenze_theme/%(version)s-viewer_crs.js
   contents:
-    - js/geojson-crs.js
+    - js/viewer-crs.js

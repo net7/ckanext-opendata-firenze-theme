@@ -1,36 +1,17 @@
 {#
-  Gli shapefile del vecchio portale hanno DBF in Windows-1252/Latin-1 (code page
-  0 o 87), mentre il viewer di ckanext-geoview usa UTF-8 come default: i byte
-  accentati diventano U+FFFD. Il default qui e' solo un fallback: un encoding
-  dichiarato sul resource o nella config del viewer ha la precedenza.
+  Preload del viewer SHP risolto dal tema: encoding DBF (default
+  Windows-1252 salvo override), CRS da `spatial-reference-system` e
+  definizioni proj4 arrivano in `preload_resource` dal module viewer.
+  Il viewer JS non parsa più il DOM per leggere la config.
 #}
 {% ckan_extends %}
 
-{% block scripts %}
+{% block styles %}
   {{ super() }}
-  {% set shp_crs = h.odf_shp_crs(package) %}
-  <script>
-    (function () {
-      var config = {};
-      var el = document.querySelector('[data-module-shp_config]');
-      if (el) {
-        try {
-          config = JSON.parse(el.getAttribute('data-module-shp_config')) || {};
-        } catch (e) {
-          config = {};
-        }
-      }
-      if (window.preload_resource && !window.preload_resource.encoding && !config.encoding) {
-        window.preload_resource.encoding = 'windows-1252';
-      }
-      {# Gli shapefile del vecchio portale sono in Gauss-Boaga ma spesso lo ZIP
-         non contiene il .prj: il CRS arriva da `spatial-reference-system` del
-         dataset. Le definizioni EPSG sono nel bundle del viewer (patch 0014),
-         così non serve una richiesta a epsg.io. #}
-      var shpCrs = '{{ shp_crs }}';
-      if (window.preload_resource && shpCrs && !window.preload_resource.resource_crs) {
-        window.preload_resource.resource_crs = shpCrs;
-      }
-    })();
-  </script>
+  {% asset 'opendata_firenze_theme/opendata_firenze_theme-viewer-crs' %}
+{% endblock %}
+
+{% block scripts %}
+  {% set preload = h.odf_viewer_preload(resource or c.resource, package, 'shp') %}
+  {% snippet 'snippets/opendata_firenze_theme/dataviewer/preload.html', preload=preload %}
 {% endblock %}

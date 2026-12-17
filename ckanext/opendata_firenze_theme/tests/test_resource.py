@@ -92,7 +92,7 @@ def test_openlayers_view_injects_wms_layer(app):
     view = factories.ResourceView(resource_id=res["id"], title="Mappa", view_type="geo_view")
 
     body = _body(app.get(f"/dataset/{pkg['name']}/resource/{res['id']}/view/{view['id']}"))
-    assert 'wms_layer = "mobilita:tram"' in body
+    assert '"wms_layer": "mobilita:tram"' in body
 
 
 @pytest.mark.ckan_config("ckan.plugins", f"{PLUGIN} datatables_view")

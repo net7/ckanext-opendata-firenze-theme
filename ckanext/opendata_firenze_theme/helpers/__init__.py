@@ -19,6 +19,7 @@ from . import (  # noqa: F401
     map,
     navigation,
     resource,
+    viewer,
 )
 from ._common import odf_number
 from .catalog import (
@@ -111,6 +112,7 @@ from .series import (
     odf_series_context,
     odf_series_info,
 )
+from .viewer import odf_viewer_preload
 
 # Moduli che dichiarano i propri helper in `HELPERS`: il registro dei template
 # è derivato da lì. Aggiungere un helper costa la voce in `HELPERS` e l'import
@@ -130,6 +132,7 @@ HELPER_MODULES = (
     map,
     navigation,
     resource,
+    viewer,
     _common,
 )
 

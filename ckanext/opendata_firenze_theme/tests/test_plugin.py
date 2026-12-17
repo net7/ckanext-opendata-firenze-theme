@@ -104,6 +104,7 @@ def test_template_helpers_registered():
         "odf_format_is_geo",
         "odf_wms_layer",
         "odf_shp_crs",
+        "odf_viewer_preload",
         "odf_breadcrumbs",
         "odf_dataset_page",
         "odf_dataset_is_geo",
