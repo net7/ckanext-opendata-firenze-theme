@@ -18,10 +18,11 @@ def test_every_block_has_a_builder():
 
 
 @pytest.mark.ckan_config("ckan.plugins", PLUGIN)
-def test_sections_payload_for_every_block(with_plugins):
+def test_sections_payload_for_every_block(with_plugins, with_request_context):
     """Chiavi e limiti di ogni blocco: un payload sbagliato svuota la sezione."""
     from ckanext.opendata_firenze_theme.helpers import home, home_blocks, home_sections
 
+    viewed_pkg = {"id": "v", "name": "v", "title": "Visto"}
     with (
         mock.patch.object(home, "odf_dataset_count", return_value=7),
         mock.patch.object(home, "odf_home_kpis", return_value=["kpi"]) as kpi,
@@ -29,7 +30,7 @@ def test_sections_payload_for_every_block(with_plugins):
         mock.patch.object(home, "odf_latest_datasets", return_value=["l"]) as latest,
         mock.patch.object(home, "odf_themes_visible", return_value=["t"]) as themes,
         mock.patch.object(home, "odf_lod_datasets", return_value=["o"]) as lod,
-        mock.patch.object(home, "odf_most_viewed", return_value=["v"]) as viewed,
+        mock.patch.object(home, "odf_most_viewed", return_value=[viewed_pkg]) as viewed,
         mock.patch.object(home, "odf_most_viewed_label", return_value="periodo") as label,
         mock.patch.object(home, "odf_news", return_value=["n"]) as news,
     ):
@@ -41,7 +42,8 @@ def test_sections_payload_for_every_block(with_plugins):
     assert got["latest"] == {"datasets": ["l"], "facts": {}}
     assert got["themes"] == {"themes": ["t"]}
     assert got["lod"] == {"datasets": ["o"], "facts": {}}
-    assert got["most_viewed"] == {"datasets": ["v"], "facts": {}, "period_label": "periodo"}
+    assert got["most_viewed"]["period_label"] == "periodo"
+    assert [card["name"] for card in got["most_viewed"]["cards"]] == ["v"]
     assert got["news"] == {"news": ["n"]}
     kpi.assert_called_once_with(total=7)
     featured.assert_called_once_with(7)
@@ -54,26 +56,28 @@ def test_sections_payload_for_every_block(with_plugins):
 
 
 @pytest.mark.ckan_config("ckan.plugins", PLUGIN)
-def test_most_viewed_period_comes_from_block(with_plugins):
+def test_most_viewed_period_comes_from_block(with_plugins, with_request_context):
     from ckanext.opendata_firenze_theme.helpers import home, home_sections
 
+    pkg = {"id": "v", "name": "v", "title": "Visto"}
     with (
-        mock.patch.object(home, "odf_most_viewed", return_value=["v"]) as viewed,
+        mock.patch.object(home, "odf_most_viewed", return_value=[pkg]) as viewed,
         mock.patch.object(home, "odf_most_viewed_label", return_value="settimana") as label,
     ):
         got = home_sections.odf_home_sections([{"id": "most_viewed", "period": "week"}])
 
-    assert got["most_viewed"] == {"datasets": ["v"], "facts": {}, "period_label": "settimana"}
+    assert got["most_viewed"]["period_label"] == "settimana"
+    assert [card["name"] for card in got["most_viewed"]["cards"]] == ["v"]
     viewed.assert_called_once_with(4, "week")
     label.assert_called_once_with("week")
 
 
 @pytest.mark.ckan_config("ckan.plugins", PLUGIN)
-def test_most_viewed_falls_back_without_period_label(with_plugins):
+def test_most_viewed_falls_back_without_period_label(with_plugins, with_request_context):
     """Se il tracking non risponde si mostrano i recenti, senza etichetta."""
     from ckanext.opendata_firenze_theme.helpers import home, home_sections
 
-    recent = [{"id": "recent"}]
+    recent = [{"id": "recent", "name": "recent", "title": "Recente"}]
     with (
         mock.patch.object(home, "odf_most_viewed", return_value=None),
         mock.patch.object(home, "odf_most_viewed_fallback", return_value=recent) as latest,
@@ -83,10 +87,13 @@ def test_most_viewed_falls_back_without_period_label(with_plugins):
 
     latest.assert_called_once_with(4)
     label.assert_not_called()
-    assert got["most_viewed"]["datasets"] is recent
     assert got["most_viewed"]["period_label"] == ""
-    assert set(got["most_viewed"]["facts"]) == {"recent"}
-    assert recent[0]["views_period"] == 0
+    card = got["most_viewed"]["cards"][0]
+    assert card["name"] == "recent"
+    assert card["views"] == 0
+    assert card["views_text"] == ""
+    # il package di fallback non viene mutato
+    assert "views_period" not in recent[0]
 
 
 @pytest.mark.ckan_config("ckan.plugins", PLUGIN)

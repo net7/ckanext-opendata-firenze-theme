@@ -320,6 +320,80 @@ def odf_card_models(pkgs, facts_map=None, **options):
     return cards
 
 
+def odf_consultati_card_model(pkg, facts=None, views_period=None):
+    """Modello pronto della card "I più consultati".
+
+    Tutto ciò che il template mostra (tema, tempo di aggiornamento, frequenza,
+    visualizzazioni, chip Geodati) è calcolato qui. `views_period` è il
+    conteggio del periodo scelto (dal DB di tracking): se assente si legge da
+    `pkg["views_period"]`, altrimenti si ricade su `tracking_summary`.
+    """
+    from . import dataset as dataset_helpers
+
+    pkg = pkg or {}
+    if facts is None:
+        facts = dataset_helpers.odf_dataset_facts(pkg)
+    period_views = pkg.get("views_period") if views_period is None else views_period
+    tracking = pkg.get("tracking_summary") or {}
+    views = (
+        period_views
+        if period_views is not None
+        else (tracking.get("total") or tracking.get("recent"))
+    )
+    freq_code = _common.pkg_field(pkg, "frequency") or pkg.get("frequency")
+    freq = odf_frequency_label(freq_code)
+    is_rt = bool(facts.get("is_realtime"))
+    modified = pkg.get("metadata_modified")
+    if is_rt:
+        updated = toolkit._("Aggiornato pochi minuti fa")
+    elif modified:
+        updated = toolkit._("Aggiornato il {date}").format(
+            date=ckan_h.render_datetime(modified, date_format="%d/%m/%Y")
+        )
+    else:
+        updated = ""
+    views_text = ""
+    if views:
+        views_text = f"{_common.odf_number(views)} {toolkit._('visualizzazioni')}"
+    meta = []
+    for text in (updated, freq, views_text):
+        if not text:
+            continue
+        if meta:
+            meta.append({"separator": True, "text": ""})
+        meta.append({"separator": False, "text": text})
+    is_geo = bool(facts.get("is_geo"))
+    return {
+        "name": pkg.get("name"),
+        "title": pkg.get("title") or pkg.get("name") or "",
+        "href": ckan_h.url_for("dataset.read", id=pkg.get("name")),
+        "title_id": "consultati-title-" + str(pkg.get("id") or pkg.get("name") or "dataset"),
+        "theme": facts.get("theme"),
+        "is_rt": is_rt,
+        "updated": updated,
+        "freq": freq,
+        "views": views,
+        "views_text": views_text,
+        "is_geo": is_geo,
+        "meta": meta,
+        "has_meta": bool(meta or is_geo),
+    }
+
+
+def odf_consultati_card_models(pkgs, facts_map=None, views_period=None):
+    """Modelli delle card "I più consultati" per una lista di dataset."""
+    from . import dataset as dataset_helpers
+
+    items = list(pkgs or [])
+    if facts_map is None:
+        facts_map = dataset_helpers.odf_dataset_views(items)
+    cards = []
+    for pkg in items:
+        facts = facts_map.get(pkg.get("id")) if isinstance(facts_map, dict) else None
+        cards.append(odf_consultati_card_model(pkg, facts=facts, views_period=views_period))
+    return cards
+
+
 def odf_catalog_view(items, search_facets, q=None, sort_by_selected=None):
     """Modello completo della pagina catalogo: faccette, card e filtri attivi.
 
@@ -370,4 +444,6 @@ HELPERS = {
     "odf_catalog_view": odf_catalog_view,
     "odf_card_model": odf_card_model,
     "odf_card_models": odf_card_models,
+    "odf_consultati_card_model": odf_consultati_card_model,
+    "odf_consultati_card_models": odf_consultati_card_models,
 }

@@ -146,13 +146,16 @@ def test_consultati_card_uses_period_views(with_plugins, app):
     """
     from flask import render_template_string
 
-    src = "{% from 'snippets/opendata_firenze_theme/home/dataset-card.html' import consultati_card %}{{ consultati_card(pkg) }}"
+    from ckanext.opendata_firenze_theme import helpers
+
+    src = "{% from 'snippets/opendata_firenze_theme/home/dataset-card.html' import consultati_card %}{{ consultati_card(card) }}"
 
     def render(**extra):
         pkg = {"name": "x", "title": "Dataset"}
         pkg.update(extra)
         with app.flask_app.test_request_context("/"):
-            return render_template_string(src, pkg=pkg)
+            card = helpers.odf_consultati_card_model(pkg)
+            return render_template_string(src, card=card)
 
     # il conteggio del periodo vince sul totale storico
     html = render(views_period=8, tracking_summary={"total": 1234, "recent": 10})
@@ -167,6 +170,35 @@ def test_consultati_card_uses_period_views(with_plugins, app):
     assert "1.234 visualizzazioni" in render(tracking_summary={"total": 1234, "recent": 10})
     # il campo Solr (indicizzato ma non stored) non basta piu'
     assert "visualizzazioni" not in render(views_total=5)
+
+
+@pytest.mark.ckan_config("ckan.plugins", PLUGIN)
+def test_consultati_card_model_resolves_fields(with_plugins, with_request_context):
+    """Il builder puro risolve meta e label senza package nel template."""
+    from ckanext.opendata_firenze_theme import helpers
+
+    pkg = {
+        "id": "c1",
+        "name": "dataset-recente",
+        "title": "Dataset recente",
+        "metadata_modified": "2026-09-02T10:00:00",
+        "frequency": "MONTHLY",
+        "tracking_summary": {"total": 1500},
+        "extras": [{"key": "realtime", "value": "true"}],
+    }
+    card = helpers.odf_consultati_card_model(pkg, views_period=3)
+    assert card["title_id"] == "consultati-title-c1"
+    assert card["href"] == "/dataset/dataset-recente"
+    assert card["is_rt"] is True
+    assert card["updated"] == "Aggiornato pochi minuti fa"
+    assert card["freq"] == "mensile"
+    assert card["views_text"] == "3 visualizzazioni"
+    assert [item["text"] for item in card["meta"] if not item["separator"]] == [
+        "Aggiornato pochi minuti fa",
+        "mensile",
+        "3 visualizzazioni",
+    ]
+    assert sum(1 for item in card["meta"] if item["separator"]) == 2
 
 
 @pytest.mark.ckan_config("ckan.plugins", PLUGIN)

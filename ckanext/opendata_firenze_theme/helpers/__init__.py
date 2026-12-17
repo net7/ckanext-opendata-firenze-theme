@@ -28,6 +28,8 @@ from .catalog import (
     odf_card_models,
     odf_catalog_facets,
     odf_catalog_view,
+    odf_consultati_card_model,
+    odf_consultati_card_models,
     odf_facet_groups,
     odf_package_theme,
     odf_theme_meta,

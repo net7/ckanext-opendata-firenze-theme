@@ -44,37 +44,19 @@
 {% endcall %}
 {% endmacro %}
 
-{% macro consultati_card(pkg, facts=None) %}
-{%- set title_id = 'consultati-title-' ~ (pkg.id or pkg.name or 'dataset') -%}
-{%- set facts = facts or h.odf_dataset_facts(pkg) -%}
-{%- set tema = facts.theme -%}
-{%- set freq_code = h.odf_pkg_extra(pkg, 'frequency') or pkg.get('frequency') -%}
-{%- set freq = h.odf_frequency_label(freq_code) -%}
-{#- `views_period` è il conteggio del periodo scelto per "I più consultati"
-    (dal DB di tracking); se manca si ricade sul totale di `tracking_summary`,
-    che il plugin `tracking` aggiunge a ogni risultato di ricerca. #}
-{%- set ts = pkg.get('tracking_summary') or {} -%}
-{%- set period_views = pkg.get('views_period') -%}
-{%- set views = period_views if period_views is not none else (ts.get('total') or ts.get('recent')) -%}
-{%- set geo = facts.is_geo -%}
-{%- set is_rt = facts.is_realtime -%}
-{%- set updated = _('Aggiornato pochi minuti fa') if is_rt else (_('Aggiornato il {date}').format(date=h.render_datetime(pkg.metadata_modified, date_format='%d/%m/%Y')) if pkg.metadata_modified else '') -%}
-{% call card_shell(h.url_for('dataset.read', id=pkg.name), 'consultati', title_id) %}
-    {% if tema %}
+{% macro consultati_card(card) %}
+{% call card_shell(card.href, 'consultati', card.title_id) %}
+    {% if card.theme %}
     <div class="rtt-dcard__overline">
-      {{ tema_overline(tema) }}
-      {% if is_rt %}<span class="rtt-live rtt-live--plain"><span class="rtt-live__dot" aria-hidden="true"></span>{{ _('in tempo reale') }}</span>{% endif %}
+      {{ tema_overline(card.theme) }}
+      {% if card.is_rt %}<span class="rtt-live rtt-live--plain"><span class="rtt-live__dot" aria-hidden="true"></span>{{ _('in tempo reale') }}</span>{% endif %}
     </div>
     {% endif %}
-    <h3 class="rtt-dcard__title" id="{{ title_id }}">{{ pkg.title or pkg.name }}</h3>
-    {% if updated or freq or views or geo %}
+    <h3 class="rtt-dcard__title" id="{{ card.title_id }}">{{ card.title }}</h3>
+    {% if card.has_meta %}
     <div class="rtt-dcard__consultati-meta">
-      {% if updated %}<span>{{ updated }}</span>{% endif %}
-      {% if updated and freq %}<span aria-hidden="true">·</span>{% endif %}
-      {% if freq %}<span>{{ freq }}</span>{% endif %}
-      {% if (updated or freq) and views %}<span aria-hidden="true">·</span>{% endif %}
-      {% if views %}<span>{{ h.odf_number(views) }} {{ _('visualizzazioni') }}</span>{% endif %}
-      {% if geo %}{{ format_chip(_('Geodati'), 'geo') }}{% endif %}
+      {% for item in card.meta %}{% if item.separator %}<span aria-hidden="true">·</span>{% else %}<span>{{ item.text }}</span>{% endif %}{% endfor %}
+      {% if card.is_geo %}{{ format_chip(_('Geodati'), 'geo') }}{% endif %}
     </div>
     {% endif %}
 {% endcall %}

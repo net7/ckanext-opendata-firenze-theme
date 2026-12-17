@@ -28,7 +28,7 @@ from urllib.parse import urlparse
 
 import ckan.plugins.toolkit as toolkit
 
-from . import dataset, home, query
+from . import catalog, dataset, home, query
 from .constants import DEFAULT_MOST_VIEWED_PERIOD, MOST_VIEWED_PERIODS
 
 log = logging.getLogger(__name__)
@@ -93,17 +93,35 @@ def _lod(cache, block):
     return _datasets(home.odf_lod_datasets(block["limit"]), cache)
 
 
+def _consultati_cards(pkgs, cache, **options):
+    """Card "I più consultati" pronte, condividendo i fatti fra i blocchi."""
+    cached = cache.setdefault("facts", {})
+    cards = []
+    for pkg in pkgs or []:
+        if not isinstance(pkg, dict):
+            continue
+        pkg_id = pkg.get("id")
+        facts = None
+        if pkg_id:
+            if pkg_id not in cached:
+                cached[pkg_id] = dataset.odf_dataset_facts(pkg)
+            facts = cached[pkg_id]
+        cards.append(catalog.odf_consultati_card_model(pkg, facts=facts, **options))
+    return cards
+
+
 def _most_viewed(cache, block):
     """Dati di "I più consultati", con fallback se il tracking non risponde."""
     period = block.get("period", DEFAULT_MOST_VIEWED_PERIOD)
     datasets = home.odf_most_viewed(block["limit"], period)
     if datasets is None:
         datasets = home.odf_most_viewed_fallback(block["limit"])
-        for pkg in datasets:
-            pkg["views_period"] = 0
-        return {**_datasets(datasets, cache), "period_label": ""}
+        return {
+            "cards": _consultati_cards(datasets, cache, views_period=0),
+            "period_label": "",
+        }
     return {
-        **_datasets(datasets, cache),
+        "cards": _consultati_cards(datasets, cache),
         "period_label": home.odf_most_viewed_label(period),
     }
 

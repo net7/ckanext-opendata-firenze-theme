@@ -89,6 +89,8 @@ def test_template_helpers_registered():
         "odf_catalog_view",
         "odf_card_model",
         "odf_card_models",
+        "odf_consultati_card_model",
+        "odf_consultati_card_models",
         "odf_home_sections",
         "odf_most_viewed",
         "odf_geo_datasets",
