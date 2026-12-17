@@ -10,6 +10,7 @@ post-processing dell'harvest.
 import re
 
 from . import _common
+from .backfill import Entry
 
 LABELS = {
     ";": "punto e virgola",
@@ -93,3 +94,28 @@ def ensure_extra(data_dict, create=False):
         return
     if create:
         data_dict["extras"] = [{"key": "separatore", "value": sep}]
+
+
+def plan_backfill(packages):
+    """Piano del backfill separatori: `Entry` pronti per il runner."""
+    for pkg in packages:
+        if pkg is None:
+            yield Entry("", "no_note")
+            continue
+        name = pkg.get("name") or pkg.get("id")
+        sep = from_notes(pkg.get("notes"))
+        if not sep:
+            yield Entry(name, "no_note")
+            continue
+        if normalize(_common.pkg_field(pkg, "separatore")):
+            yield Entry(name, "present")
+            continue
+        yield Entry(name, "change", payload=(pkg, sep), dry_line=f"{name}\t{sep}")
+
+
+def backfill_summary(counts, apply_):
+    verb = "Aggiornati" if apply_ else "Da aggiornare"
+    return (
+        f"{verb}: {counts.get('change', 0)}; già presenti: {counts.get('present', 0)}; "
+        f"senza nota: {counts.get('no_note', 0)}; errori: {counts.get('error', 0)}."
+    )

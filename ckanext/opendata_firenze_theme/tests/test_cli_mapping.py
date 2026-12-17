@@ -257,3 +257,50 @@ def test_backfill_mapping_rechecks_conflicts_before_apply(tmp_path, purge_after,
     assert "conflitti: 1" in result.output
     assert "Aggiornati: 0" in result.output
     assert _extras(pkg["id"])["capitolo"] == "Prezzi"
+
+
+@pytest.mark.ckan_config("ckan.plugins", PLUGIN)
+@pytest.mark.usefixtures("with_plugins")
+def test_backfill_mapping_emits_conflicts_before_write_error(tmp_path, purge_after, monkeypatch):
+    """I conflitti restano visibili anche se la scrittura fallisce."""
+    from ckanext.opendata_firenze_theme.helpers import mapping
+
+    tag = uuid.uuid4().hex[:8]
+    ident = f"c_d612:D.CONFLICT.{tag}"
+    pkg = factories.Dataset(
+        name=f"dataset-conflitto-{tag}",
+        extras=[
+            {"key": "identifier", "value": ident},
+            {"key": "capitolo", "value": "Prezzi"},
+        ],
+    )
+    purge_after.append(pkg["id"])
+    annuario = tmp_path / "annuario-capitoli.csv"
+    annuario.write_text(
+        f"""identifier,staging_name,metarepo_name,titolo,tipo,tag_capitolo,capitolo_n,capitolo,nota
+{ident},dataset-conflitto-{tag},D.CONFLICT,Dataset conflitto,dataset,06_Giustizia,6,Giustizia,
+""",
+        encoding="utf-8",
+    )
+    serie = tmp_path / "serie.csv"
+    serie.write_text(
+        f"""identifier,staging_name,metarepo_name,titolo,serie_identifier,serie_name,serie_titolo,serie_n_membri
+{ident},dataset-conflitto-{tag},D.CONFLICT,Dataset conflitto,c_d612:D.SERIE,serie-padre,Serie padre,1
+""",
+        encoding="utf-8",
+    )
+
+    def fail_write(extras, changes):
+        raise RuntimeError("scrittura rotta")
+
+    monkeypatch.setattr(mapping, "update_extras", fail_write)
+    result = CliRunner().invoke(
+        backfill_mapping,
+        ["--annuario", str(annuario), "--serie", str(serie), "--apply"],
+    )
+    assert result.exit_code == 0, result.output
+    assert "conflitto\tdataset-conflitto-" in result.output
+    assert "Prezzi" in result.output
+    assert "Errore su dataset-conflitto-" in result.output
+    assert "conflitti: 1" in result.output
+    assert "errori: 1" in result.output

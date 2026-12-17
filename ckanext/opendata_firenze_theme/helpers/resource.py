@@ -12,6 +12,7 @@ import ckan.lib.helpers as ckan_h
 import ckan.plugins.toolkit as toolkit
 
 from . import separator
+from .backfill import Entry
 from .constants import VIEW_TITLES
 from .format import odf_date, odf_filesize
 
@@ -470,6 +471,31 @@ def odf_resource_separator(pkg, res):
         return ""
     return toolkit._("Separatore di campo: «{sep}» ({label})").format(
         sep="TAB" if sep == "\t" else sep, label=separator.label(sep)
+    )
+
+
+def plan_backfill(resources):
+    """Piano del backfill nomi risorse: `Entry` pronti per il runner."""
+    for res in resources:
+        before = {"name": res.name, "format": res.format}
+        data = dict(before)
+        if not odf_normalize_resource(data):
+            yield Entry(res.id, "clean")
+            continue
+        changed = {key: value for key, value in data.items() if value != before[key]}
+        yield Entry(
+            res.id,
+            "change",
+            payload={"id": res.id, **changed},
+            dry_line=f"{res.id}\t{','.join(sorted(changed))}",
+        )
+
+
+def backfill_summary(counts, apply_):
+    verb = "Aggiornate" if apply_ else "Da aggiornare"
+    return (
+        f"{verb}: {counts.get('change', 0)}; già pulite: {counts.get('clean', 0)}; "
+        f"errori: {counts.get('error', 0)}."
     )
 
 

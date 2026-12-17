@@ -15,10 +15,12 @@ descrizioni: lo usano il post-processing (package_create/package_update) e il
 comando di backfill (`ckan odf-normalize-agents`). Vedi ADR 0016.
 """
 
+import copy
 import json
 import re
 
 from . import _common
+from .backfill import Entry
 
 PREFIX = "Comune di Firenze - "
 
@@ -273,3 +275,46 @@ def normalize_package(data_dict):
         data_dict["notes"] = new_notes
 
     return data_dict
+
+
+_BACKFILL_FIELDS = (
+    "notes",
+    "author",
+    "maintainer",
+    "holder_name",
+    "publisher_name",
+    "creator",
+)
+
+
+def plan_backfill(packages):
+    """Piano del backfill agenti: `Entry` pronti per il runner."""
+    for pkg in packages:
+        if pkg is None:
+            yield Entry("", "error")
+            continue
+        name = pkg.get("name") or pkg.get("id")
+        before = {key: pkg.get(key) for key in _BACKFILL_FIELDS}
+        extras_before = copy.deepcopy(pkg.get("extras"))
+        normalize_package(pkg)
+
+        data = {"id": pkg["id"]}
+        for key in _BACKFILL_FIELDS:
+            if pkg.get(key) != before[key]:
+                data[key] = pkg.get(key)
+        if pkg.get("extras") != extras_before:
+            data["extras"] = pkg.get("extras")
+
+        if len(data) == 1:
+            yield Entry(name, "clean")
+            continue
+        changed_keys = ",".join(sorted(set(data) - {"id"}))
+        yield Entry(name, "change", payload=data, dry_line=f"{name}\t{changed_keys}")
+
+
+def backfill_summary(counts, apply_):
+    verb = "Aggiornati" if apply_ else "Da aggiornare"
+    return (
+        f"{verb}: {counts.get('change', 0)}; già puliti: {counts.get('clean', 0)}; "
+        f"errori: {counts.get('error', 0)}."
+    )

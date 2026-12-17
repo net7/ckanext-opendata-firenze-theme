@@ -23,7 +23,9 @@ class Entry:
     - `payload`: dati opachi per l'adapter di scrittura;
     - `recheck`: in apply l'adapter deve ricalcolare l'esito sullo stato
       corrente, non fidarsi dello snapshot della ricerca;
-    - `extra_statuses`: contatori aggiuntivi (es. un cambio con conflitto).
+    - `extra_statuses`: contatori aggiuntivi (es. un cambio con conflitto);
+      in apply l'adapter può aggiornarli prima di una scrittura che può fallire,
+      così restano conteggiati anche se l'eccezione interrompe l'elemento.
     """
 
     key: str
@@ -89,6 +91,8 @@ def execute(
                 outcome = apply_entry(entry)
             except Exception as exc:  # noqa: BLE001 - un elemento rotto non ferma il backfill
                 bump("error")
+                for extra_status in entry.extra_statuses:
+                    bump(extra_status)
                 error_echo(f"{error_prefix} {entry.key}: {exc}")
                 continue
             if outcome is None:

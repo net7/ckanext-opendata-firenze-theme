@@ -20,6 +20,7 @@ from collections import OrderedDict
 from pathlib import Path
 
 from . import _common
+from .backfill import Entry
 from .constants import ANNUARIO_CHAPTERS
 
 CHAPTER_FIELD = "capitolo"
@@ -182,3 +183,104 @@ def series_chapter_candidates(mapping_data, existing_by_identifier):
             "capitolo": mapping_data["series_parents"][parent],
         }
     return candidates
+
+
+def conflict_lines(name, conflicts):
+    """Righe `conflitto ...` per i campi in conflitto."""
+    return "\n".join(
+        f"conflitto\t{name}\t{key}\t{old_value!r} != {proposed!r}"
+        for key, (old_value, proposed) in conflicts.items()
+    )
+
+
+def package_index(packages):
+    """identifier -> package; restituisce anche gli identifier duplicati."""
+    index = {}
+    duplicates = set()
+    for pkg in packages:
+        identifier = _common.pkg_field(pkg, "identifier")
+        identifier = str(identifier or "").strip()
+        if not identifier:
+            continue
+        if identifier in index:
+            duplicates.add(identifier)
+            index.pop(identifier, None)
+            continue
+        if identifier not in duplicates:
+            index[identifier] = pkg
+    return index, duplicates
+
+
+def plan_backfill(mapping_data, index, duplicates, existing_by_identifier):
+    """Piano del backfill mapping: ritorna `(entries, tail)`.
+
+    Le `entries` sono le righe da esaminare/applicare; la `tail` raccoglie i
+    membri serie senza capitolo da segnalare per la decisione manuale.
+    """
+    entries = []
+    for identifier, desired in mapping_data["fields"].items():
+        if identifier in duplicates:
+            entries.append(Entry(identifier, "ambiguous", message=f"ambiguo\t{identifier}"))
+            continue
+        pkg = index.get(identifier)
+        if pkg is None:
+            staging_name = (
+                mapping_data["chapters"].get(identifier, {})
+                or mapping_data["series_members"].get(identifier, {})
+            ).get("staging_name", "")
+            entries.append(
+                Entry(
+                    identifier,
+                    "missing",
+                    message=f"mancante\t{identifier}\t{staging_name}",
+                )
+            )
+            continue
+        name = pkg.get("name") or identifier
+        changes, conflicts = compute_changes(existing_by_identifier[identifier], desired)
+        message = conflict_lines(name, conflicts)
+        if changes:
+            status = "change"
+            extra = ("conflict",) if conflicts else ()
+            dry_line = f"{name}\t{','.join(changes)}"
+        elif conflicts:
+            status, extra, dry_line = "conflict", (), ""
+        else:
+            status, extra, dry_line = "clean", (), ""
+        entries.append(
+            Entry(
+                name,
+                status,
+                payload={"pkg": pkg, "desired": desired},
+                message=message,
+                dry_line=dry_line,
+                recheck=True,
+                extra_statuses=extra,
+            )
+        )
+
+    tail = []
+    for _identifier, info in series_chapter_candidates(
+        mapping_data, existing_by_identifier
+    ).items():
+        tail.append(
+            Entry(
+                info["staging_name"],
+                "review",
+                message=(
+                    f"da_decidere\t{info['staging_name']}\t"
+                    f"capitolo serie {info['serie_titolo']} -> {info['capitolo']}"
+                ),
+            )
+        )
+    return entries, tail
+
+
+def backfill_summary(counts, apply_):
+    verb = "Aggiornati" if apply_ else "Da aggiornare"
+    return (
+        f"{verb}: {counts.get('change', 0)}; già allineati: {counts.get('clean', 0)}; "
+        f"conflitti: {counts.get('conflict', 0)}; mancanti: {counts.get('missing', 0)}; "
+        f"ambigui: {counts.get('ambiguous', 0)}; da decidere: {counts.get('review', 0)}; "
+        f"errori: {counts.get('error', 0)}."
+    )
