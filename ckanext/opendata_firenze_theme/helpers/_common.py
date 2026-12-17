@@ -55,6 +55,63 @@ def _pkg_extras(pkg):
     return {e.get("key"): e.get("value") for e in extras if e.get("key")}
 
 
+def extras_lookup(extras, key, default=None):
+    """Valore di un extra con confronto case-insensitive sulla chiave.
+
+    Accetta la forma lista (`[{"key": ..., "value": ...}]`) e dict; il valore
+    ritornato è grezzo, non normalizzato. È l'adapter di lettura condiviso da
+    mapping, separatore e post-processing degli agenti.
+    """
+    if isinstance(extras, dict):
+        if key in extras:
+            return extras[key]
+        target = str(key).lower()
+        for name, value in extras.items():
+            if str(name).lower() == target:
+                return value
+        return default
+    target = str(key).lower()
+    for item in extras or []:
+        if isinstance(item, dict) and str(item.get("key") or "").lower() == target:
+            return item.get("value", default)
+    return default
+
+
+def set_extra(extras, key, value, *, create=True):
+    """Scrive `key` negli extras preservando forma e ordine.
+
+    Aggiorna l'extra già presente con chiave equivalente (case-insensitive),
+    mantenendone nome e posizione; se manca e `create=True` lo aggiunge nella
+    forma del contenitore. Ritorna True se aggiornato, False se aggiunto,
+    None se assente e `create=False`.
+    """
+    target = str(key).lower()
+    if isinstance(extras, dict):
+        found = key if key in extras else None
+        if found is None:
+            for name in extras:
+                if str(name).lower() == target:
+                    found = name
+                    break
+        if found is not None:
+            extras[found] = value
+            return True
+        if not create:
+            return None
+        extras[key] = value
+        return False
+    if isinstance(extras, list):
+        for item in extras:
+            if isinstance(item, dict) and str(item.get("key") or "").lower() == target:
+                item["value"] = value
+                return True
+        if not create:
+            return None
+        extras.append({"key": key, "value": value})
+        return False
+    return None
+
+
 def pkg_field(pkg, key, default=None):
     """Valore di un campo/extra del dataset, qualunque sia la forma del dict.
 

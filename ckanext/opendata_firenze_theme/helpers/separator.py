@@ -86,17 +86,10 @@ def ensure_extra(data_dict, create=False):
         return
 
     extras = data_dict.get("extras")
-    if isinstance(extras, dict):
-        if not normalize(extras.get("separatore")):
-            extras["separatore"] = sep
-        return
-    if isinstance(extras, list):
-        for extra in extras:
-            if isinstance(extra, dict) and extra.get("key") == "separatore":
-                if not normalize(extra.get("value")):
-                    extra["value"] = sep
-                return
-        extras.append({"key": "separatore", "value": sep})
+    if isinstance(extras, (dict, list)):
+        if normalize(_common.extras_lookup(extras, "separatore")):
+            return
+        _common.set_extra(extras, "separatore", sep, create=True)
         return
     if create:
         data_dict["extras"] = [{"key": "separatore", "value": sep}]

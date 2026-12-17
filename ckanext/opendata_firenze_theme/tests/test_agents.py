@@ -134,6 +134,21 @@ def test_normalize_package_top_level_and_dict_extras():
     assert data["extras"] == {"serie": "Open SDIAF"}
 
 
+def test_normalize_package_updates_extras_case_insensitive():
+    data = {
+        "extras": [
+            {"key": "Holder_Name", "value": "Comune di Firenze - Direzione Cultura"},
+            {"key": "creator", "value": CREATOR},
+        ]
+    }
+    agents.normalize_package(data)
+    extras = _extras(data)
+    assert extras["Holder_Name"] == "Direzione Cultura"
+    assert json.loads(extras["creator"])[0]["creator_name"]["it"] == "Direzione Ambiente"
+    # chiave e posizione originali preservate
+    assert [item["key"] for item in data["extras"]] == ["Holder_Name", "creator"]
+
+
 def test_normalize_package_is_idempotent():
     data = {
         "author": "Direzione Cultura",

@@ -63,6 +63,20 @@ def test_ensure_extra_handles_list_dict_and_partial_update():
     assert "extras" not in data
 
 
+def test_ensure_extra_matches_key_case_insensitive():
+    data = {"notes": NOTE_COMMA, "extras": [{"key": "Separatore", "value": ""}]}
+    separator.ensure_extra(data, create=True)
+    assert data["extras"] == [{"key": "Separatore", "value": ","}]
+
+    data = {"notes": NOTE_COMMA, "extras": {"Separatore": ""}}
+    separator.ensure_extra(data, create=True)
+    assert data["extras"] == {"Separatore": ","}
+
+    data = {"notes": NOTE_SEMICOLON, "extras": [{"key": "Separatore", "value": "|"}]}
+    separator.ensure_extra(data, create=True)
+    assert data["extras"] == [{"key": "Separatore", "value": "|"}]
+
+
 @pytest.mark.ckan_config("ckan.plugins", PLUGIN)
 @pytest.mark.usefixtures("with_plugins")
 def test_package_create_extracts_separator():

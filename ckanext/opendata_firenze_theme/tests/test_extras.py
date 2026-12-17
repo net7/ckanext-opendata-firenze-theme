@@ -60,6 +60,26 @@ def test_extra_display_formats_known_json():
     assert extras.odf_extra_display("publisher", broken) == {"display": broken, "raw": ""}
 
 
+def test_extras_adapter_lookup_and_set_preserve_shape():
+    from ckanext.opendata_firenze_theme.helpers import _common
+
+    data = {"Serie": "S"}
+    assert _common.extras_lookup(data, "serie") == "S"
+    assert _common.set_extra(data, "serie", "T", create=False) is True
+    assert data == {"Serie": "T"}
+    assert _common.set_extra(data, "nuovo", "x", create=False) is None
+    assert data == {"Serie": "T"}
+    assert _common.set_extra(data, "nuovo", "x", create=True) is False
+    assert data == {"Serie": "T", "nuovo": "x"}
+
+    items = [{"key": "Serie", "value": "S"}]
+    assert _common.extras_lookup(items, "SERIE") == "S"
+    assert _common.set_extra(items, "serie", "T", create=True) is True
+    assert items == [{"key": "Serie", "value": "T"}]
+    assert _common.set_extra(items, "nuovo", "x", create=True) is False
+    assert items == [{"key": "Serie", "value": "T"}, {"key": "nuovo", "value": "x"}]
+
+
 @pytest.mark.ckan_config("ckan.plugins", PLUGIN)
 @pytest.mark.usefixtures("with_plugins")
 def test_dataset_page_shows_readable_extras_and_raw_details(app):

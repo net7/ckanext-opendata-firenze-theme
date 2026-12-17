@@ -178,29 +178,25 @@ def package_agent_name(pkg, role):
     return records[0]["name"] if records else ""
 
 
+_MISSING = object()
+
+
 def _get_field(data_dict, key):
     """Valore del campo nella forma in cui si trova (extras o cima)."""
     extras = data_dict.get("extras")
-    if isinstance(extras, dict) and key in extras:
-        return extras[key]
-    if isinstance(extras, list):
-        for extra in extras:
-            if isinstance(extra, dict) and extra.get("key") == key:
-                return extra.get("value")
+    if isinstance(extras, (dict, list)):
+        value = _common.extras_lookup(extras, key, _MISSING)
+        if value is not _MISSING:
+            return value
     return data_dict.get(key)
 
 
 def _set_field(data_dict, key, value):
     """Scrive il campo dove esiste già; altrimenti in cima al package."""
     extras = data_dict.get("extras")
-    if isinstance(extras, dict) and key in extras:
-        extras[key] = value
-        return
-    if isinstance(extras, list):
-        for extra in extras:
-            if isinstance(extra, dict) and extra.get("key") == key:
-                extra["value"] = value
-                return
+    if isinstance(extras, (dict, list)):
+        if _common.set_extra(extras, key, value, create=False) is not None:
+            return
     data_dict[key] = value
 
 

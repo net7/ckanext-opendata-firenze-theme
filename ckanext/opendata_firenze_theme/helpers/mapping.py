@@ -19,6 +19,7 @@ import csv
 from collections import OrderedDict
 from pathlib import Path
 
+from . import _common
 from .constants import ANNUARIO_CHAPTERS
 
 CHAPTER_FIELD = "capitolo"
@@ -128,13 +129,7 @@ def load_mapping(annuario_path, serie_path):
 
 def _lookup(extras, key):
     """Valore di un extra con confronto case-insensitive sulla chiave."""
-    if key in extras:
-        return extras[key]
-    target = str(key).lower()
-    for name, value in extras.items():
-        if str(name).lower() == target:
-            return value
-    return None
+    return _common.extras_lookup(extras, key)
 
 
 def compute_changes(existing_extras, desired):
@@ -159,16 +154,7 @@ def update_extras(extras, changes):
     else:
         data = [dict(item) for item in (extras or []) if isinstance(item, dict)]
     for key, value in changes.items():
-        target = str(key).lower()
-        found = None
-        for item in data:
-            if str(item.get("key") or "").lower() == target:
-                found = item
-                break
-        if found is None:
-            data.append({"key": key, "value": value})
-        else:
-            found["value"] = value
+        _common.set_extra(data, key, value, create=True)
     return data
 
 
