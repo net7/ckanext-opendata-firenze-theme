@@ -5,7 +5,7 @@ import ckan.plugins.toolkit as toolkit
 
 from . import _common, agents, quality, query
 from .catalog import odf_package_theme
-from .constants import GEOMETRY_SHAPES, LOD_FORMATS_UPPER
+from .constants import GEOMETRY_BADGE_LABELS, GEOMETRY_SHAPES, LOD_FORMATS_UPPER
 from .map import odf_format_is_geo
 from .resource import odf_resource_display_name, odf_resource_download_url
 
@@ -187,7 +187,7 @@ def odf_dataset_badges(pkg, facts=None):
     if facts["is_lod"]:
         badges.append({"kind": "lod", "label": labels[query.LOD]})
     if facts["is_geo"]:
-        shape = {"punto": "puntuale", "area": "areale", "linea": "lineare"}.get(facts["geometry"])
+        shape = GEOMETRY_BADGE_LABELS.get(facts["geometry"])
         label = toolkit._("Geodati · {shape}").format(shape=shape) if shape else labels[query.GEO]
         badges.append({"kind": "geo", "label": label})
     if facts["is_realtime"]:

@@ -80,6 +80,28 @@ def test_extras_adapter_lookup_and_set_preserve_shape():
     assert items == [{"key": "Serie", "value": "T"}, {"key": "nuovo", "value": "x"}]
 
 
+def test_extra_display_delegates_theme_and_geometry_vocabularies():
+    from ckanext.opendata_firenze_theme.helpers import catalog
+
+    uri = "http://publications.europa.eu/resource/authority/data-theme/TRAN"
+    assert extras.odf_extra_display("theme", json.dumps([uri]))["display"] == catalog.theme_labels(
+        [uri]
+    )
+    assert (
+        extras.odf_extra_display(
+            "themes_aggregate", json.dumps([{"theme": "ENVI"}, {"theme": "TRAN"}])
+        )["display"]
+        == "Ambiente; Trasporti"
+    )
+    assert (
+        extras.odf_extra_display(
+            "spatial", json.dumps({"type": "MultiPolygon", "coordinates": []})
+        )["display"]
+        == "Poligono"
+    )
+    assert extras.odf_extra_display("spatial", "POINT (10 43)")["display"] == "Punto"
+
+
 @pytest.mark.ckan_config("ckan.plugins", PLUGIN)
 @pytest.mark.usefixtures("with_plugins")
 def test_dataset_page_shows_readable_extras_and_raw_details(app):

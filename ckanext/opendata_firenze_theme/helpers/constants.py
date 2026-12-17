@@ -39,6 +39,19 @@ LOD_FORMATS_UPPER = frozenset(fmt.upper() for fmt in LOD_FORMATS)
 
 # Tipi di geometria riconosciuti (extra `geometria`).
 GEOMETRY_SHAPES = ("punto", "area", "linea")
+# Etichette canoniche delle forme interne (usate da scheda e badge).
+GEOMETRY_SHAPE_LABELS = {"punto": "Punto", "area": "Area", "linea": "Linea"}
+GEOMETRY_BADGE_LABELS = {"punto": "puntuale", "area": "areale", "linea": "lineare"}
+# Tipi GeoJSON/WKT (case-insensitive) -> etichetta mostrata negli extras.
+GEOMETRY_TYPE_LABELS = {
+    "point": "Punto",
+    "multipoint": "Punto",
+    "linestring": "Linea",
+    "multilinestring": "Linea",
+    "polygon": "Poligono",
+    "multipolygon": "Poligono",
+    "geometrycollection": "Collezione di geometrie",
+}
 
 
 # 13 capitoli dell'Annuario Statistico (dal mockup). Il campo `capitolo` non è

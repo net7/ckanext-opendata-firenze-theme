@@ -70,6 +70,9 @@ esplicite (ADR 0019).
 periodo scelto. Il module `helpers/most_viewed.py` possiede periodo, sorgente
 tracking iniettabile, idratazione Solr, fallback e modello pronto
 `{cards, period_label}`; il conteggio è passato esplicitamente al card model.
+**Presentazione extras** — `odf_extra_display` è un adapter di presentazione:
+delega tema, URI e `themes_aggregate` a `catalog`, il parsing JSON ad
+`agents` e le etichette geometria a `constants`, senza copiare vocabolari.
 **Blocco della home** — sezione configurabile della homepage (hero, KPI, in
 evidenza, temi, LOD, più consultati, news), con id, ordine, stato, testi e
 builder dei dati nel registro `home_blocks.BLOCKS`; lo schema dei campi e il

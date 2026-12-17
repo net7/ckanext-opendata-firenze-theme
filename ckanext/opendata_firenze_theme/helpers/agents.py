@@ -96,7 +96,7 @@ def normalize_notes(notes):
     return _NOTE_RE.sub(_replace, notes)
 
 
-def _parse_json(value):
+def parse_json(value):
     """Valore JSON già decodificato, oppure None se non è un agente."""
     if isinstance(value, (list, dict)):
         return value
@@ -145,7 +145,7 @@ def agent_record(agent, role):
 
 def agent_records(value, role):
     """Lista di record agente da un extra JSON (stringa, lista o dict)."""
-    parsed = _parse_json(value)
+    parsed = parse_json(value)
     if parsed is None:
         return []
     items = parsed if isinstance(parsed, list) else [parsed]

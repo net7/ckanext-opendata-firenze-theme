@@ -13,12 +13,7 @@ import ckan.plugins.toolkit as toolkit
 from . import _common, catalog, dataset, extras, resource, series
 from . import format as format_helpers
 from . import map as map_helpers
-
-_GEOMETRY_LABELS = (
-    ("punto", "Punto"),
-    ("area", "Area"),
-    ("linea", "Linea"),
-)
+from .constants import GEOMETRY_SHAPE_LABELS
 
 
 def _theme_label(theme):
@@ -141,7 +136,7 @@ def _details_model(pkg, facts, contact, theme, serie=""):
     )
     geometry = facts.get("geometry")
     is_geo = bool(facts.get("is_geo"))
-    shape_labels = {key: toolkit._(label) for key, label in _GEOMETRY_LABELS}
+    shape_labels = {key: toolkit._(label) for key, label in GEOMETRY_SHAPE_LABELS.items()}
     has_hvd = any(badge.get("kind") == "hvd" for badge in facts.get("badges") or [])
 
     meta_rows = [

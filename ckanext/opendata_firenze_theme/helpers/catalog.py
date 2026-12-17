@@ -24,27 +24,31 @@ def odf_package_theme(pkg):
     = "Other" come default, che non mostriamo).
     """
     raw = _common.pkg_field(pkg, "theme")
-    code = _theme_code(raw)
-    if code:
+    code = theme_code(raw)
+    if code and code in THEME_CODES:
         return code
     return _theme_from_aggregate(_common.pkg_field(pkg, "themes_aggregate"))
 
 
-def _theme_code(raw):
-    """Codice del tema da un URI, una lista JSON o una lista di URI."""
+def theme_code(raw):
+    """Codice breve da un URI, un codice o una lista JSON di URI/codici."""
     if not raw:
-        return None
-    if isinstance(raw, str):
+        return ""
+    value = raw
+    if isinstance(value, str):
         try:
-            raw = json.loads(raw)
+            decoded = json.loads(value)
         except ValueError:
-            raw = [raw]
-    if isinstance(raw, (list, tuple)):
-        raw = raw[0] if raw else None
-    if not isinstance(raw, str) or not raw:
-        return None
-    code = raw.rstrip("/").rsplit("/", 1)[-1]
-    return code if code in THEME_CODES else None
+            decoded = value
+        value = decoded
+    if isinstance(value, (list, tuple)):
+        value = value[0] if value else ""
+    if isinstance(value, dict):
+        return ""
+    if not isinstance(value, str):
+        return ""
+    value = value.strip()
+    return value.rstrip("/").rsplit("/", 1)[-1] if value else ""
 
 
 def odf_theme_meta(tema):
@@ -78,6 +82,31 @@ def _theme_from_aggregate(raw):
         code = raw[0].get("theme")
         return code if code in THEME_CODES else None
     return None
+
+
+def theme_label(value):
+    """Etichetta di un codice/URI tema; fallback al codice breve."""
+    code = theme_code(value)
+    if not code:
+        return ""
+    meta = odf_theme_meta(code)
+    return meta["label"] if meta else code
+
+
+def theme_labels(values):
+    """Etichette distinte (ordine preservato) da temi o `themes_aggregate`."""
+    items = values if isinstance(values, list) else [values]
+    labels = []
+    for item in items:
+        if isinstance(item, dict):
+            item = item.get("theme")
+        if isinstance(item, list):
+            label = theme_labels(item)
+        else:
+            label = theme_label(item)
+        if label:
+            labels.append(label)
+    return "; ".join(dict.fromkeys(labels))
 
 
 # Etichette dei criteri di ordinamento (msgid traducibili al momento della
