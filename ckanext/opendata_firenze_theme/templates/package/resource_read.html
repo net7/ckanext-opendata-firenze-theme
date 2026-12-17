@@ -7,41 +7,36 @@
 {% from 'snippets/opendata_firenze_theme/dataset/preview_modal.html' import preview_reason_text %}
 
 {% set res = resource %}
+{% set resource_page = h.odf_resource_page(pkg, res, resource_views) %}
 
-{% block subtitle %}{{ h.dataset_display_name(pkg) }} {{ g.template_title_delimiter }} {{ h.odf_resource_display_name(res) }}{% endblock %}
+{% block subtitle %}{{ resource_page.dataset_title }} {{ g.template_title_delimiter }} {{ resource_page.display_name }}{% endblock %}
 
 {% block content %}
-{% set dataset_title = h.dataset_display_name(pkg) %}
-{% set fmt = (res.format or '')|upper %}
-{% set geo = h.odf_format_is_geo(fmt) %}
-{% set size = h.odf_filesize(res.size) %}
-{% set download = h.odf_resource_download_url(pkg, res) %}
-{% set views = h.odf_resource_views(res, resource_views) %}
 <main class="rtt-resource" id="content" tabindex="-1">
   <header class="rtt-resource__header">
     <div class="rtt-container">
       {% set crumbs = h.odf_breadcrumbs(
-        h.odf_resource_display_name(res),
+        resource_page.display_name,
         section='catalog',
-        parent={'label': dataset_title, 'href': h.url_for('dataset.read', id=pkg.name)}
+        parent={'label': resource_page.dataset_title, 'href': resource_page.dataset_url}
       ) %}
       {{ breadcrumbs(crumbs) }}
       <div class="rtt-resource__head">
         <div class="rtt-resource__intro">
           {{ crumb_kicker(crumbs) }}
-          {{ format_chip(fmt or _('n.d.'), 'geo' if geo else 'neutral') }}
-          <h1 class="rtt-h1 rtt-resource__title">{{ h.odf_resource_display_name(res) }}</h1>
-          <p class="rtt-body-sm rtt-resource__meta">{{ _('Risorsa del dataset') }} «<a href="{{ h.url_for('dataset.read', id=pkg.name) }}">{{ dataset_title }}</a>»{% if size %} · {{ size }}{% endif %}</p>
-          {% if res.description %}<p class="rtt-body-lg rtt-resource__desc">{{ h.markdown_extract(res.description, extract_length=400) }}</p>{% endif %}
+          {{ format_chip(resource_page.format_label, 'geo' if resource_page.geo else 'neutral') }}
+          <h1 class="rtt-h1 rtt-resource__title">{{ resource_page.display_name }}</h1>
+          <p class="rtt-body-sm rtt-resource__meta">{{ _('Risorsa del dataset') }} «<a href="{{ resource_page.dataset_url }}">{{ resource_page.dataset_title }}</a>»{% if resource_page.size %} · {{ resource_page.size }}{% endif %}</p>
+          {% if resource_page.description %}<p class="rtt-body-lg rtt-resource__desc">{{ resource_page.description_html }}</p>{% endif %}
         </div>
         <div class="rtt-resource__actions">
-          <a class="rtt-btn rtt-btn--outline" href="{{ h.url_for('dataset.read', id=pkg.name) }}">{{ icon('arrow-uturn-left', 20, 'rtt-btn__icon') }}{{ _('Torna al dataset') }}</a>
-          {% if download %}
-          <a class="rtt-btn rtt-btn--primary" href="{{ download }}">{{ icon('download', 20, 'rtt-btn__icon') }}{{ _('Scarica') }}</a>
+          <a class="rtt-btn rtt-btn--outline" href="{{ resource_page.dataset_url }}">{{ icon('arrow-uturn-left', 20, 'rtt-btn__icon') }}{{ _('Torna al dataset') }}</a>
+          {% if resource_page.download_url %}
+          <a class="rtt-btn rtt-btn--primary" href="{{ resource_page.download_url }}">{{ icon('download', 20, 'rtt-btn__icon') }}{{ _('Scarica') }}</a>
           {% endif %}
-          {% if h.check_access('package_update', {'id': pkg.id}) %}
-          <a class="rtt-btn rtt-btn--outline" href="{{ h.url_for(pkg.type ~ '_resource.edit', id=pkg.name, resource_id=res.id) }}">{{ icon('settings', 20, 'rtt-btn__icon') }}{{ _('Gestisci') }}</a>
-          <a class="rtt-btn rtt-btn--outline" href="{{ h.url_for(pkg.type ~ '_resource.views', id=pkg.name, resource_id=res.id) }}">{{ _('Viste') }}</a>
+          {% if resource_page.can_edit %}
+          <a class="rtt-btn rtt-btn--outline" href="{{ resource_page.edit_url }}">{{ icon('settings', 20, 'rtt-btn__icon') }}{{ _('Gestisci') }}</a>
+          <a class="rtt-btn rtt-btn--outline" href="{{ resource_page.views_url }}">{{ _('Viste') }}</a>
           {% endif %}
         </div>
       </div>
@@ -49,49 +44,32 @@
   </header>
 
   <div class="rtt-container rtt-resource__body">
-    {% if views %}
-    {% set used_titles = namespace(titles=[]) %}
-    {% for view in h.odf_views_map_first(views) %}
-    {% set label = h.odf_resource_view_title(view) %}
-    {% if label in used_titles.titles and view.title %}{% set label = label ~ ' · ' ~ view.title %}{% endif %}
-    {% set used_titles.titles = used_titles.titles + [label] %}
-    {% call panel(label) %}
+    {% if resource_page.views %}
+    {% for view_panel in resource_page.views %}
+    {% call panel(view_panel.label) %}
       <div class="rtt-resource__view">
-        {% if h.resource_view_is_iframed(view) %}
-        <iframe class="rtt-resource__iframe" title="{{ label }}" src="{{ h.url_for(pkg.type ~ '_resource.view', id=pkg.name, resource_id=res.id, view_id=view.id, qualified=true) }}" frameborder="0" data-module="data-viewer"></iframe>
+        {% if view_panel.iframe_url %}
+        <iframe class="rtt-resource__iframe" title="{{ view_panel.label }}" src="{{ view_panel.iframe_url }}" frameborder="0" data-module="data-viewer"></iframe>
         {% else %}
-        {{ h.rendered_resource_view(view, res, pkg) }}
+        {{ view_panel.rendered }}
         {% endif %}
       </div>
     {% endcall %}
     {% endfor %}
     {% else %}
     {% call panel(_('Anteprima dei dati')) %}
-      {% if resource_views %}
-      {{ preview_reason_text('datastore') }}
-      {% else %}
-      {{ preview_reason_text(h.odf_resource_preview(pkg, res, []).reason) }}
-      {% endif %}
-      {% if download %}
-      <a class="rtt-btn rtt-btn--primary rtt-resource__download" href="{{ download }}">{{ icon('download', 20, 'rtt-btn__icon') }}{{ _('Scarica la risorsa') }}</a>
+      {{ preview_reason_text(resource_page.preview.reason) }}
+      {% if resource_page.download_url %}
+      <a class="rtt-btn rtt-btn--primary rtt-resource__download" href="{{ resource_page.download_url }}">{{ icon('download', 20, 'rtt-btn__icon') }}{{ _('Scarica la risorsa') }}</a>
       {% endif %}
     {% endcall %}
     {% endif %}
 
     {% call panel(_('Dettagli della risorsa')) %}
-      {{ meta_table([
-        (_('Formato'), fmt or res.mimetype or res.mimetype_inner),
-        (_('Nome file'), h.odf_resource_filename(res)),
-        (_('Separatore di campo'), h.odf_resource_separator(pkg, res)),
-        (_('Dimensione'), size),
-        (_('Ultima modifica'), h.odf_date(res.last_modified or res.created)),
-        (_('Creato'), h.odf_date(res.created)),
-        (_('Licenza'), pkg.license_title),
-        (_('URL'), {'label': res.url, 'href': res.url} if res.url and h.is_url(res.url) else res.url),
-      ]) }}
+      {{ meta_table(resource_page.details_rows) }}
     {% endcall %}
 
-    <p class="rtt-body-sm rtt-resource__note">{{ _('Le altre risorse di questo dataset restano nella') }} <a href="{{ h.url_for('dataset.read', id=pkg.name) }}">{{ _('scheda del dataset') }}</a>.</p>
+    <p class="rtt-body-sm rtt-resource__note">{{ _('Le altre risorse di questo dataset restano nella') }} <a href="{{ resource_page.dataset_url }}">{{ _('scheda del dataset') }}</a>.</p>
   </div>
 </main>
 {% endblock %}

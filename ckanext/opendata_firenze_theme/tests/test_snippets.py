@@ -273,14 +273,22 @@ def test_dataset_aside_realtime_label(with_plugins, with_request_context):
         "tracking_summary": {"total": 5, "recent": 2},
         "extras": [],
     }
+    from ckanext.opendata_firenze_theme.helpers import dataset_page
+
     src = (
         "{% from 'snippets/opendata_firenze_theme/dataset/aside.html' import dataset_aside %}"
-        "{{ dataset_aside(pkg, [], {}, is_realtime) }}"
+        "{{ dataset_aside(aside) }}"
     )
-    rt = _render(src, pkg=pkg, is_realtime=True)
+    rt = _render(
+        src,
+        aside=dataset_page.dataset_aside_model(pkg, related=[], contact={}, is_realtime=True),
+    )
     assert "Aggiornato" in rt
     assert "Ultima modifica" not in rt
-    plain = _render(src, pkg=pkg, is_realtime=False)
+    plain = _render(
+        src,
+        aside=dataset_page.dataset_aside_model(pkg, related=[], contact={}, is_realtime=False),
+    )
     assert "Ultima modifica" in plain
     assert "Aggiornato" not in plain
 
@@ -298,11 +306,12 @@ def test_resource_row_preview_button(with_plugins, with_request_context):
         "size": 1536,
         "tracking_summary": {"total": 3},
     }
+    from ckanext.opendata_firenze_theme import helpers
+
     html = _render(
         "{% from 'snippets/opendata_firenze_theme/dataset/resource_row.html' import resource_row %}"
-        "{{ resource_row(pkg, res) }}",
-        pkg=pkg,
-        res=res,
+        "{{ resource_row(row) }}",
+        row=helpers.odf_resource_row(pkg, res),
     )
     assert "data-rtt-preview" in html
     assert 'data-preview-name="Eventi (CSV)"' in html
@@ -336,11 +345,16 @@ def test_dataset_aside_has_no_download_counter(with_plugins, with_request_contex
         "resources": [{"tracking_summary": {"total": 3}}],
         "extras": [],
     }
+    from ckanext.opendata_firenze_theme.helpers import dataset_page
+
     src = (
         "{% from 'snippets/opendata_firenze_theme/dataset/aside.html' import dataset_aside %}"
-        "{{ dataset_aside(pkg, [], {}) }}"
+        "{{ dataset_aside(aside) }}"
     )
-    html = _render(src, pkg=pkg)
+    html = _render(
+        src,
+        aside=dataset_page.dataset_aside_model(pkg, related=[], contact={}, is_realtime=False),
+    )
     assert "Visualizzazioni" in html
     assert "Download" not in html
 

@@ -11,19 +11,7 @@
   documenti il JS allarga il dialogo (`rtt-modal--wide`).
 #}
 {% macro preview_reason_text(reason) -%}
-{% if reason == "datastore" -%}
-<p class="rtt-body">{{ _("Questa risorsa tabellare non è stata caricata nel DataStore, l'archivio che alimenta le tabelle di anteprima. Puoi scaricare il file.") }}</p>
-{% elif reason == "no-view" -%}
-<p class="rtt-body">{{ _("Per questa risorsa tabellare non è configurata una vista per l'anteprima. Puoi scaricare il file.") }}</p>
-{% elif reason == "geo" -%}
-<p class="rtt-body">{{ _("Non è configurato un visualizzatore geografico per questa risorsa. Puoi scaricare il file.") }}</p>
-{% elif reason == "external" -%}
-<p class="rtt-body">{{ _("È un collegamento esterno: l'anteprima non può essere incorporata. Puoi raggiungerlo dal link nei dettagli della risorsa.") }}</p>
-{% elif reason == "unsupported" -%}
-<p class="rtt-body">{{ _("Questo formato non ha un visualizzatore in anteprima. Puoi scaricare il file.") }}</p>
-{% else -%}
-<p class="rtt-body">{{ _("Nessuna anteprima disponibile per questa risorsa.") }}</p>
-{% endif -%}
+<p class="rtt-body">{{ h.odf_preview_reason_text(reason) }}</p>
 {%- endmacro %}
 
 {% macro resource_preview_modal() -%}
@@ -41,7 +29,7 @@
     </div>
     <iframe class="rtt-modal__iframe" data-rtt-preview-iframe title="{{ _('Anteprima della risorsa') }}" hidden></iframe>
     <div class="rtt-modal__empty" data-rtt-preview-empty hidden>
-      {% for reason in ('datastore', 'no-view', 'geo', 'external', 'unsupported', 'generic') %}
+      {% for reason in h.odf_preview_reasons() %}
       <div data-rtt-preview-reason="{{ reason }}" hidden>{{ preview_reason_text(reason) }}</div>
       {% endfor %}
     </div>

@@ -297,3 +297,141 @@ def test_resource_preview_accepts_views_without_querying(with_plugins, with_requ
             [],
         )
     assert preview["reason"] == "datastore"
+
+
+@pytest.mark.ckan_config("ckan.plugins", PLUGIN)
+def test_resource_row_precomputes_all_display_fields(with_plugins, with_request_context):
+    from ckanext.opendata_firenze_theme import helpers
+
+    pkg = {"name": "demo", "type": "dataset", "extras": [{"key": "separatore", "value": ";"}]}
+    res = {
+        "id": "r1",
+        "name": "Dati (CSV)",
+        "format": "csv",
+        "url": "https://example.test/dati.csv",
+        "size": 1536,
+    }
+    row = helpers.odf_resource_row(pkg, res, [])
+    assert row["display_name"] == "Dati (CSV)"
+    assert row["format"] == "CSV"
+    assert row["format_label"] == "CSV"
+    assert row["geo"] is False
+    assert row["href"] == "/dataset/demo/resource/r1"
+    assert row["download_url"] == "https://example.test/dati.csv"
+    assert row["size"] == "1,5 KB"
+    assert row["filename"] == "dati.csv"
+    assert "punto e virgola" in row["separator"]
+    assert row["preview_reason"] == "datastore"
+    assert row["has_meta"] is True
+
+
+@pytest.mark.ckan_config("ckan.plugins", PLUGIN)
+def test_resource_page_collector_resolves_details_and_empty_preview(
+    with_plugins, with_request_context
+):
+    from ckanext.opendata_firenze_theme import helpers
+
+    pkg = {"name": "demo", "type": "dataset", "title": "Dataset demo", "license_title": "CC-BY"}
+    res = {
+        "id": "r1",
+        "name": "Dati (CSV)",
+        "format": "CSV",
+        "description": "Descrizione risorsa",
+        "url": "https://example.test/dati.csv",
+        "created": "2026-09-01T10:00:00",
+        "size": 2048,
+    }
+    page = helpers.odf_resource_page(pkg, res, [])
+    assert page["dataset_title"] == "Dataset demo"
+    assert page["dataset_url"] == "/dataset/demo"
+    assert page["display_name"] == "Dati (CSV)"
+    assert page["format_label"] == "CSV"
+    assert page["geo"] is False
+    assert page["description_html"]
+    assert page["views"] == []
+    assert page["preview"]["reason"] == "datastore"
+    rows = dict(page["details_rows"])
+    assert rows["Formato"] == "CSV"
+    assert rows["Nome file"] == "dati.csv"
+    assert rows["Dimensione"] == "2,0 KB"
+    assert rows["Licenza"] == "CC-BY"
+    assert rows["URL"] == {
+        "label": "https://example.test/dati.csv",
+        "href": "https://example.test/dati.csv",
+    }
+
+
+@pytest.mark.ckan_config("ckan.plugins", PLUGIN)
+def test_resource_page_collector_resolves_views_panels(
+    with_plugins, with_request_context, monkeypatch
+):
+    from ckanext.opendata_firenze_theme import helpers
+    from ckanext.opendata_firenze_theme.helpers import resource as resource_helpers
+
+    pkg = {"name": "demo", "type": "dataset", "title": "Dataset demo"}
+    res = {"id": "r1", "name": "Mappa", "format": "GeoJSON", "url": "https://x/a.geojson"}
+    views = [
+        {"id": "v1", "view_type": "geojson_view", "title": "Geo"},
+        {"id": "v2", "view_type": "geojson_view", "title": "Geo 2"},
+    ]
+    monkeypatch.setattr(resource_helpers, "_resource_view_is_iframed", lambda view: True)
+    page = helpers.odf_resource_page(pkg, res, views)
+    assert page["preview"]["view_type"] == "geojson_view"
+    assert [panel["label"] for panel in page["views"]] == ["Mappa", "Mappa · Geo 2"]
+    assert page["views"][0]["iframe_url"].endswith("/dataset/demo/resource/r1/view/v1")
+    assert page["views"][0]["rendered"] is None
+
+
+@pytest.mark.ckan_config("ckan.plugins", PLUGIN)
+def test_resource_page_collector_renders_non_iframed_view(
+    with_plugins, with_request_context, monkeypatch
+):
+    from ckanext.opendata_firenze_theme import helpers
+    from ckanext.opendata_firenze_theme.helpers import resource as resource_helpers
+
+    pkg = {"name": "demo", "type": "dataset", "title": "Dataset demo"}
+    res = {"id": "r1", "name": "Immagine", "format": "PNG"}
+    views = [{"id": "v1", "view_type": "image_view", "title": "Immagine"}]
+    monkeypatch.setattr(resource_helpers, "_resource_view_is_iframed", lambda view: False)
+    monkeypatch.setattr(
+        resource_helpers.ckan_h, "rendered_resource_view", lambda view, res_, pkg_: "<div>ok</div>"
+    )
+    page = helpers.odf_resource_page(pkg, res, views)
+    assert page["views"] == [{"label": "Anteprima", "iframe_url": "", "rendered": "<div>ok</div>"}]
+
+
+def test_preview_reason_text_is_shared_by_helper_and_modal():
+    from ckanext.opendata_firenze_theme import helpers
+
+    assert helpers.odf_preview_reasons() == [
+        "datastore",
+        "no-view",
+        "geo",
+        "external",
+        "unsupported",
+        "generic",
+    ]
+    assert "DataStore" in helpers.odf_preview_reason_text("datastore")
+    assert "Nessuna anteprima" in helpers.odf_preview_reason_text("sconosciuto")
+    assert "Nessuna anteprima" in helpers.odf_preview_reason_text(None)
+
+
+@pytest.mark.ckan_config("ckan.plugins", PLUGIN)
+def test_resource_page_resolves_views_once(with_plugins, with_request_context, monkeypatch):
+    """La scheda risorsa acquisisce/risolve le viste una volta sola (ADR 0012)."""
+    from ckanext.opendata_firenze_theme.helpers import resource as resource_helpers
+
+    calls = []
+    original = resource_helpers.odf_resource_views
+
+    def wrapped(res, views):
+        calls.append(views)
+        return original(res, views)
+
+    monkeypatch.setattr(resource_helpers, "odf_resource_views", wrapped)
+    views = [{"id": "v1", "view_type": "geojson_view", "title": "Mappa"}]
+    page = resource_helpers.odf_resource_page(
+        {"name": "demo", "type": "dataset"}, {"id": "r1", "format": "GeoJSON"}, views
+    )
+    assert len(calls) == 1
+    assert page["preview"]["view_type"] == "geojson_view"

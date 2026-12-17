@@ -13,6 +13,7 @@ import ckan.plugins.toolkit as toolkit
 
 from . import separator
 from .constants import VIEW_TITLES
+from .format import odf_date, odf_filesize
 
 # Suffisso tecnico harvested nei nomi delle risorse: "(Formato dei dati: X)".
 _FORMAT_SUFFIX_RE = re.compile(
@@ -168,28 +169,17 @@ def odf_resource_views(res, views):
     return usable
 
 
-def odf_resource_preview(pkg, res, views=None):
-    """Anteprima della risorsa: URL, tipo di vista e motivo dello stato vuoto.
-
-    La modale "Vedi anteprima" della scheda dataset incorpora la prima vista
-    CKAN utilizzabile (datatables_view/datastore per le tabelle, geoview/
-    geojson_view per le mappe): lo stesso widget della scheda risorsa, senza
-    cambiare pagina.
-
-    Se non c'è una vista, `reason` dice perché: `datastore` (tabella non
-    caricata), `no-view` (dati nel DataStore ma vista non configurata), `geo`
-    (nessun visualizzatore geografico), `external` (solo un collegamento) o
-    `unsupported` (formato senza visualizzatore). Le viste `datatables_view`
-    senza DataStore non vengono incorporate: mostrerebbero un errore CKAN.
-    """
+def _resource_preview(pkg, res, views=None, usable=None):
+    """Implementazione di `odf_resource_preview` con viste già risolte opzionali."""
     # Import locale: `map` importa `odf_resource_has_map_view` da questo module,
     # quindi un import a livello di module creerebbe un ciclo.
     from .map import preview_format_kind, preview_kind, preview_reason
 
     if views is None:
         views = _resource_views(res)
+    if usable is None:
+        usable = odf_resource_views(res, views)
 
-    usable = odf_resource_views(res, views)
     if not usable:
         if views:
             return {"url": "", "view_type": "", "kind": "table", "reason": "datastore"}
@@ -219,9 +209,231 @@ def odf_resource_preview(pkg, res, views=None):
     }
 
 
+def odf_resource_preview(pkg, res, views=None):
+    """Anteprima della risorsa: URL, tipo di vista e motivo dello stato vuoto.
+
+    La modale "Vedi anteprima" della scheda dataset incorpora la prima vista
+    CKAN utilizzabile (datatables_view/datastore per le tabelle, geoview/
+    geojson_view per le mappe): lo stesso widget della scheda risorsa, senza
+    cambiare pagina.
+
+    Se non c'è una vista, `reason` dice perché: `datastore` (tabella non
+    caricata), `no-view` (dati nel DataStore ma vista non configurata), `geo`
+    (nessun visualizzatore geografico), `external` (solo un collegamento) o
+    `unsupported` (formato senza visualizzatore). Le viste `datatables_view`
+    senza DataStore non vengono incorporate: mostrerebbero un errore CKAN.
+    """
+    return _resource_preview(pkg, res, views)
+
+
 def odf_resource_preview_url(pkg, res):
     """URL della prima vista di anteprima della risorsa, o '' se non ce ne sono."""
     return odf_resource_preview(pkg, res)["url"]
+
+
+# Messaggi dello stato vuoto dell'anteprima, condivisi da modale e scheda
+# risorsa. Il motivo (`reason`) è deciso in `odf_resource_preview`; qui c'è il
+# testo tradotto corrispondente, con il fallback generico.
+PREVIEW_REASONS = (
+    "datastore",
+    "no-view",
+    "geo",
+    "external",
+    "unsupported",
+    "generic",
+)
+
+_PREVIEW_REASON_MESSAGES = {
+    "datastore": (
+        "Questa risorsa tabellare non è stata caricata nel DataStore, "
+        "l'archivio che alimenta le tabelle di anteprima. Puoi scaricare il file."
+    ),
+    "no-view": (
+        "Per questa risorsa tabellare non è configurata una vista per l'anteprima. "
+        "Puoi scaricare il file."
+    ),
+    "geo": (
+        "Non è configurato un visualizzatore geografico per questa risorsa. Puoi scaricare il file."
+    ),
+    "external": (
+        "È un collegamento esterno: l'anteprima non può essere incorporata. "
+        "Puoi raggiungerlo dal link nei dettagli della risorsa."
+    ),
+    "unsupported": (
+        "Questo formato non ha un visualizzatore in anteprima. Puoi scaricare il file."
+    ),
+    "generic": "Nessuna anteprima disponibile per questa risorsa.",
+}
+
+
+def odf_preview_reasons():
+    """Elenco ordinato dei motivi dello stato vuoto (per la modale)."""
+    return list(PREVIEW_REASONS)
+
+
+def odf_preview_reason_text(reason):
+    """Testo del motivo di anteprima vuota (fallback: messaggio generico)."""
+    key = str(reason or "generic").lower()
+    message = _PREVIEW_REASON_MESSAGES.get(key, _PREVIEW_REASON_MESSAGES["generic"])
+    return toolkit._(message)
+
+
+def _resource_url_for(pkg, res):
+    try:
+        return toolkit.url_for(
+            "resource.read", id=(pkg or {}).get("name"), resource_id=(res or {}).get("id")
+        )
+    except Exception:
+        return ""
+
+
+def odf_resource_display(pkg, res, views=None, preview=None):
+    """Campi di visualizzazione risolti di una risorsa (riga e scheda)."""
+    from .map import odf_format_is_geo
+
+    pkg = pkg or {}
+    res = res or {}
+    fmt = (res.get("format") or "").strip().upper()
+    if preview is None:
+        preview = odf_resource_preview(pkg, res, views)
+    size = odf_filesize(res.get("size"))
+    filename = odf_resource_filename(res)
+    separator = odf_resource_separator(pkg, res)
+    return {
+        "id": res.get("id") or "",
+        "href": _resource_url_for(pkg, res),
+        "display_name": odf_resource_display_name(res),
+        "format": fmt,
+        "format_label": fmt or toolkit._("n.d."),
+        "geo": odf_format_is_geo(fmt),
+        "download_url": odf_resource_download_url(pkg, res),
+        "size": size,
+        "filename": filename,
+        "separator": separator,
+        "preview": preview,
+        "preview_reason": preview.get("reason") or "generic",
+        "has_meta": bool(size or filename or separator),
+    }
+
+
+def odf_resource_row(pkg, res, views=None):
+    """Modello pronto della riga risorsa (niente rami sui dict nel template)."""
+    return odf_resource_display(pkg, res, views)
+
+
+def _resource_view_is_iframed(view):
+    try:
+        return bool(ckan_h.resource_view_is_iframed(view))
+    except Exception:
+        return True
+
+
+def odf_resource_page(pkg, res, resource_views=None):
+    """Contesto pronto della scheda risorsa.
+
+    Risolve una volta i campi di visualizzazione, le viste utilizzabili (con
+    titolo deduplicato, iframe/HTML renderizzato), la decisione di anteprima e
+    le righe dei dettagli. Il template si limita a iterare valori già pronti.
+    """
+    from .map import odf_views_map_first
+
+    pkg = pkg or {}
+    res = res or {}
+    raw_views = list(resource_views or [])
+    usable = odf_resource_views(res, raw_views)
+    preview = _resource_preview(pkg, res, raw_views, usable=usable)
+    display = odf_resource_display(pkg, res, raw_views, preview=preview)
+
+    panels = []
+    used_titles = []
+    for view in odf_views_map_first(usable):
+        label = odf_resource_view_title(view)
+        if label in used_titles and view.get("title"):
+            label = label + " · " + view.get("title")
+        used_titles.append(label)
+        iframed = _resource_view_is_iframed(view)
+        iframe_url = ""
+        rendered = None
+        if iframed:
+            try:
+                iframe_url = toolkit.url_for(
+                    (pkg.get("type") or "dataset") + "_resource.view",
+                    id=pkg.get("name"),
+                    resource_id=res.get("id"),
+                    view_id=view.get("id"),
+                    qualified=True,
+                )
+            except Exception:
+                iframe_url = ""
+        else:
+            try:
+                rendered = ckan_h.rendered_resource_view(view, res, pkg)
+            except Exception:
+                rendered = ""
+        panels.append({"label": label, "iframe_url": iframe_url, "rendered": rendered})
+
+    dataset_title = ckan_h.dataset_display_name(pkg)
+    try:
+        dataset_url = toolkit.url_for("dataset.read", id=pkg.get("name"))
+    except Exception:
+        dataset_url = ""
+    try:
+        can_edit = bool(toolkit.check_access("package_update", {"id": pkg.get("id")}))
+    except Exception:
+        can_edit = False
+    edit_url = ""
+    views_url = ""
+    if can_edit:
+        try:
+            edit_url = toolkit.url_for(
+                (pkg.get("type") or "dataset") + "_resource.edit",
+                id=pkg.get("name"),
+                resource_id=res.get("id"),
+            )
+            views_url = toolkit.url_for(
+                (pkg.get("type") or "dataset") + "_resource.views",
+                id=pkg.get("name"),
+                resource_id=res.get("id"),
+            )
+        except Exception:
+            edit_url = views_url = ""
+
+    description = res.get("description") or ""
+    description_html = (
+        ckan_h.markdown_extract(description, extract_length=400) if description else ""
+    )
+    url = res.get("url") or ""
+    url_value = {"label": url, "href": url} if url and ckan_h.is_url(url) else url
+    details_rows = [
+        (
+            toolkit._("Formato"),
+            display["format"] or res.get("mimetype") or res.get("mimetype_inner") or "",
+        ),
+        (toolkit._("Nome file"), display["filename"]),
+        (toolkit._("Separatore di campo"), display["separator"]),
+        (toolkit._("Dimensione"), display["size"]),
+        (
+            toolkit._("Ultima modifica"),
+            odf_date(res.get("last_modified") or res.get("created")),
+        ),
+        (toolkit._("Creato"), odf_date(res.get("created"))),
+        (toolkit._("Licenza"), pkg.get("license_title") or ""),
+        (toolkit._("URL"), url_value),
+    ]
+
+    return {
+        **display,
+        "dataset_title": dataset_title,
+        "dataset_url": dataset_url,
+        "can_edit": can_edit,
+        "edit_url": edit_url,
+        "views_url": views_url,
+        "description": description,
+        "description_html": description_html,
+        "views": panels,
+        "preview": display["preview"],
+        "details_rows": details_rows,
+    }
 
 
 # Estensioni di script lato server: un URL che termina cosi' non e' un nome di
@@ -271,4 +483,8 @@ HELPERS = {
     "odf_resource_filename": odf_resource_filename,
     "odf_resource_separator": odf_resource_separator,
     "odf_resource_display_name": odf_resource_display_name,
+    "odf_resource_row": odf_resource_row,
+    "odf_resource_page": odf_resource_page,
+    "odf_preview_reason_text": odf_preview_reason_text,
+    "odf_preview_reasons": odf_preview_reasons,
 }

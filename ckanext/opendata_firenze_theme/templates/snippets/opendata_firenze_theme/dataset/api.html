@@ -3,14 +3,14 @@
 
 {# Pannello "API e formati semantici": endpoint reali + console SQL in sola
    lettura (datastore_search_sql), con risultati caricati via JS. #}
-{% macro api_panel(pkg, resource_id='') -%}
+{% macro api_panel(dataset_name, resource_id='') -%}
 {% set base = h.url_for('/api/3/action') %}
 {% set sample = 'SELECT * FROM "' ~ (resource_id or 'risorsa') ~ '" LIMIT 10;' %}
 {% call panel(_('API e formati semantici')) %}
   <p class="rtt-body">{{ _('Il dataset è interrogabile via API CKAN. La console SQL è configurata in sola lettura.') }}</p>
-  <pre class="rtt-code"><code>package_show   {{ base }}/package_show?id={{ pkg.name }}&amp;stats=1
-RDF/XML        {{ base }}/package_metadata_rdf_dcat_ap_it?id={{ pkg.name }}
-JSON-LD        {{ base }}/package_show_dcatap_it?id={{ pkg.name }}</code></pre>
+  <pre class="rtt-code"><code>package_show   {{ base }}/package_show?id={{ dataset_name }}&amp;stats=1
+RDF/XML        {{ base }}/package_metadata_rdf_dcat_ap_it?id={{ dataset_name }}
+JSON-LD        {{ base }}/package_show_dcatap_it?id={{ dataset_name }}</code></pre>
   {% if h.odf_sql_console_enabled() %}
   <label class="rtt-label" for="rtt-sql">{{ _('Console SQL (datastore_search_sql)') }}</label>
   <textarea id="rtt-sql" class="rtt-sql" rows="5" spellcheck="false" data-rtt-sql>{{ sample }}</textarea>

@@ -14,33 +14,26 @@
 
 {% block content %}
 {% set dataset_page = h.odf_dataset_page(pkg, request.args.get('tab', 'essenziale')) %}
-{% set tema = dataset_page.header.theme %}
-{% set badges = dataset_page.header.badges %}
-{% set is_realtime = dataset_page.header.is_realtime %}
-{% set downloads = dataset_page.resources.downloads %}
+{% set header = dataset_page.header %}
+{% set resources = dataset_page.resources %}
+{% set details = dataset_page.details %}
+{% set tema = header.theme %}
+{% set badges = header.badges %}
+{% set is_realtime = header.is_realtime %}
+{% set downloads = resources.downloads %}
 {% set quality = dataset_page.aside.quality %}
-{% set map_res = dataset_page.resources.map_resource %}
-{% set views_by_resource = dataset_page.resources.views_by_resource %}
-{% set serie = dataset_page.header.serie %}
-{% set serie_total = dataset_page.header.serie_total %}
-{% set contact = dataset_page.aside.contact %}
-{% set related = dataset_page.aside.related %}
-{% set notes = h.get_translated(pkg, 'notes') %}
-{% set uso = dataset_page.header.uso %}
+{% set map_href = resources.map_href %}
+{% set serie = header.serie %}
+{% set serie_total = header.serie_total %}
+{% set notes = details.notes %}
 {% set tab = dataset_page.tab %}
 {% set avanzata = dataset_page.advanced %}
-{% set tags = pkg.tags|map(attribute='display_name')|join(', ') %}
-{% set geometria = dataset_page.header.geometry %}
-{% set geo_shapes = {'punto': _('Punto'), 'area': _('Area'), 'linea': _('Linea')} %}
-{% set is_geo = dataset_page.header.is_geo %}
-{% set extra_rows = [] %}
-{% for e in pkg.extras %}{% set extra = h.odf_extra_display(e.key, e.value) %}{% set _ = extra_rows.append((e.key, extra.display, extra.raw)) %}{% endfor %}
 {% set meta_action %}<span class="rtt-body-sm">{{ _('Profilo italiano del vocabolario DCAT') }}</span>{% endset %}
 {% set extras_action %}<span class="rtt-body-sm">{{ _('Ereditati dai processi ETL / MetaRepo') }}</span>{% endset %}
 <main class="rtt-dataset" id="content" tabindex="-1">
   <header class="rtt-dataset__header">
     <div class="rtt-container">
-      {% set crumbs = h.odf_breadcrumbs(h.dataset_display_name(pkg), section='catalog', theme=tema) %}
+      {% set crumbs = h.odf_breadcrumbs(header.display_name, section='catalog', theme=tema) %}
       {{ breadcrumbs(crumbs) }}
       <div class="rtt-dataset__head">
         <div class="rtt-dataset__intro">
@@ -56,13 +49,13 @@
             {% endfor %}
             {% if serie_total > 1 %}{{ status_chip(_('Serie') ~ ' · ' ~ serie_total ~ ' dataset', 'serie', 'rectangle-stack') }}{% endif %}
           </div>
-          <h1 class="rtt-h1 rtt-dataset__title">{{ _('Dataset:') }} {{ h.dataset_display_name(pkg) }}</h1>
-          {% if uso %}<p class="rtt-body-lg rtt-dataset__uso">{{ uso }}</p>{% endif %}
+          <h1 class="rtt-h1 rtt-dataset__title">{{ _('Dataset:') }} {{ header.display_name }}</h1>
+          {% if header.uso %}<p class="rtt-body-lg rtt-dataset__uso">{{ header.uso }}</p>{% endif %}
         </div>
         <div class="rtt-dataset__head-aside">
           <div class="rtt-dataset__head-actions">
-          {% if map_res %}
-          <a class="rtt-btn rtt-btn--outline" href="{{ h.url_for('resource.read', id=pkg.name, resource_id=map_res.id) }}">{{ _('Vedi su mappa') }}{{ icon('map', 20, 'rtt-btn__icon') }}</a>
+          {% if map_href %}
+          <a class="rtt-btn rtt-btn--outline" href="{{ map_href }}">{{ _('Vedi su mappa') }}{{ icon('map', 20, 'rtt-btn__icon') }}</a>
           {% endif %}
           {% if downloads %}
           <details class="rtt-download">
@@ -74,15 +67,15 @@
             </div>
           </details>
           {% endif %}
-          {% if h.check_access('package_update', {'id': pkg.id}) %}
-          <a class="rtt-btn rtt-btn--outline" href="{{ h.url_for('dataset.edit', id=pkg.name) }}">{{ _('Gestisci') }}{{ icon('settings', 20, 'rtt-btn__icon') }}</a>
+          {% if header.can_edit %}
+          <a class="rtt-btn rtt-btn--outline" href="{{ h.url_for('dataset.edit', id=header.name) }}">{{ _('Gestisci') }}{{ icon('settings', 20, 'rtt-btn__icon') }}</a>
           {% endif %}
-          {% if pkg.groups %}
-          <a class="rtt-btn rtt-btn--outline" href="{{ h.url_for('dataset.groups', id=pkg.name) }}">{{ _('Gruppi') }}</a>
+          {% if header.has_groups %}
+          <a class="rtt-btn rtt-btn--outline" href="{{ h.url_for('dataset.groups', id=header.name) }}">{{ _('Gruppi') }}</a>
           {% endif %}
           </div>
           {# Qualità del metadato: solo a uso interno (editor/sysadmin del dataset). #}
-          {% if quality and h.check_access('odf_quality_view', {'id': pkg.id}) %}{{ quality_gauge(quality) }}{% endif %}
+          {% if quality and h.check_access('odf_quality_view', {'id': header.id}) %}{{ quality_gauge(quality) }}{% endif %}
         </div>
       </div>
     </div>
@@ -91,8 +84,8 @@
   <div class="rtt-container rtt-dataset__grid">
     <div class="rtt-dataset__main">
       <nav class="rtt-dataset__tabs" aria-label="{{ _('Viste del dataset') }}">
-        <a class="rtt-dataset__tab{% if not avanzata %} is-active{% endif %}" href="{{ h.url_for('dataset.read', id=pkg.name) }}"{% if not avanzata %} aria-current="page"{% endif %}>{{ icon('doc', 20, 'rtt-dataset__tab-icon') }}{{ _('Vista essenziale') }}</a>
-        <a class="rtt-dataset__tab{% if avanzata %} is-active{% endif %}" href="{{ h.url_for('dataset.read', id=pkg.name, tab='avanzata') }}"{% if avanzata %} aria-current="page"{% endif %}>{{ icon('table', 20, 'rtt-dataset__tab-icon') }}{{ _('Metadati avanzati') }}</a>
+        <a class="rtt-dataset__tab{% if not avanzata %} is-active{% endif %}" href="{{ h.url_for('dataset.read', id=header.name) }}"{% if not avanzata %} aria-current="page"{% endif %}>{{ icon('doc', 20, 'rtt-dataset__tab-icon') }}{{ _('Vista essenziale') }}</a>
+        <a class="rtt-dataset__tab{% if avanzata %} is-active{% endif %}" href="{{ h.url_for('dataset.read', id=header.name, tab='avanzata') }}"{% if avanzata %} aria-current="page"{% endif %}>{{ icon('table', 20, 'rtt-dataset__tab-icon') }}{{ _('Metadati avanzati') }}</a>
       </nav>
 
       {% if not avanzata %}
@@ -110,12 +103,12 @@
       {% endcall %}
 
       {% call panel(_('Risorse scaricabili')) %}
-        {% if badges|selectattr('kind', 'equalto', 'realtime')|list %}
+        {% if is_realtime %}
         <p class="rtt-body-sm rtt-panel__note">{{ _('Il dato si aggiorna in tempo reale; il file scaricato resta fermo al momento del download.') }}</p>
         {% endif %}
-        {% if pkg.resources %}
+        {% if resources.rows %}
         <ul class="rtt-reslist">
-          {% for res in pkg.resources %}{{ resource_row(pkg, res, views_by_resource.get(res.id)) }}{% endfor %}
+          {% for row in resources.rows %}{{ resource_row(row) }}{% endfor %}
         </ul>
         {% else %}
         <p class="rtt-body">{{ _('Questo dataset non ha risorse.') }}</p>
@@ -127,36 +120,18 @@
       {{ series_panel(dataset_page.series) }}
       {% else %}
       {% call panel(_('Metadati DCAT-AP_IT'), action=meta_action) %}
-        {{ meta_table([
-          (_('Identificatore'), pkg.identifier or pkg.name),
-          (_('Titolo'), pkg.title),
-          (_('Descrizione'), notes),
-          (_('Tema DCAT-AP_IT'), tema_label(tema) if tema else ''),
-          (_('Titolare del dato'), contact.holder),
-          (_('Editore'), contact.publisher),
-          (_('Punto di contatto'), contact.email),
-          (_('Licenza'), pkg.license_title),
-          (_('Frequenza di aggiornamento'), h.odf_frequency_label(pkg.frequency)),
-          (_('Data di pubblicazione'), h.odf_date(pkg.metadata_created)),
-          (_('Data di ultima modifica'), h.odf_date(pkg.metadata_modified)),
-          (_('Lingua'), _('Italiano (ITA)')),
-          (_('Parole chiave'), tags),
-          (_('Tipo di geometria'), geo_shapes.get(geometria, _('Non dichiarato')) if is_geo else ''),
-          (_('Estensione spaziale'), _('Comune di Firenze · WGS84 / EPSG:4326') if is_geo else ''),
-          (_('High Value Dataset'), _('Sì') if badges|selectattr('kind', 'equalto', 'hvd')|list else _('No')),
-          (_('Serie di appartenenza'), {'label': serie, 'href': h.url_for('dataset.search', odf_series=serie)} if serie else None),
-        ]) }}
+        {{ meta_table(details.meta_rows) }}
       {% endcall %}
 
       {% call panel(_('Extras e interoperabilità'), action=extras_action) %}
-        {{ meta_table_details(extra_rows) }}
+        {{ meta_table_details(details.extra_rows) }}
       {% endcall %}
 
-      {{ api_panel(pkg, h.odf_datastore_resource_id(pkg)) }}
+      {{ api_panel(header.name, details.datastore_resource_id) }}
       {% endif %}
     </div>
 
-    {{ dataset_aside(pkg, related, contact, is_realtime, theme=tema) }}
+    {{ dataset_aside(dataset_page.aside) }}
   </div>
 </main>
 

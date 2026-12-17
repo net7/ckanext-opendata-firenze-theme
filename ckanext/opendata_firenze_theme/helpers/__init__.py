@@ -98,10 +98,14 @@ from .map import (
 from .navigation import odf_breadcrumbs
 from .query import FACET_ORDER
 from .resource import (
+    odf_preview_reason_text,
+    odf_preview_reasons,
     odf_resource_download_url,
     odf_resource_filename,
+    odf_resource_page,
     odf_resource_preview,
     odf_resource_preview_url,
+    odf_resource_row,
     odf_resource_separator,
     odf_resource_view_title,
     odf_resource_views,

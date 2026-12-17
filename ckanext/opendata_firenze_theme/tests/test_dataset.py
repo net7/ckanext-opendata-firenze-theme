@@ -937,3 +937,92 @@ def test_dataset_page_advanced_skips_series_context(with_plugins, with_request_c
     assert page["header"]["serie"] == "S"
     assert page["header"]["serie_total"] == 2
     assert page["advanced"] is True
+
+
+@pytest.mark.ckan_config("ckan.plugins", PLUGIN)
+def test_dataset_page_collector_precomputes_details_aside_and_rows(
+    with_plugins, with_request_context
+):
+    """Il collector risolve dettagli, aside e righe: template senza dict."""
+    from ckanext.opendata_firenze_theme.helpers import dataset_page
+
+    pkg = {
+        "id": "p1",
+        "name": "demo",
+        "title": "Dataset demo",
+        "notes": "Descrizione",
+        "license_title": "CC-BY 4.0",
+        "license_id": "cc-by",
+        "license_url": "https://creativecommons.org/licenses/by/4.0/",
+        "frequency": "MONTHLY",
+        "metadata_created": "2026-09-01T10:00:00",
+        "metadata_modified": "2026-09-02T10:00:00",
+        "tracking_summary": {"total": 5},
+        "tags": [{"display_name": "mobilità"}],
+        "extras": [
+            {"key": "serie", "value": "S1"},
+            {"key": "capitolo", "value": "Trasporti"},
+            {"key": "publisher_name", "value": "Direzione Cultura"},
+            {"key": "hvd", "value": "true"},
+            {"key": "publisher", "value": '[{"publisher_name": {"it": "X"}}]'},
+        ],
+        "resources": [
+            {
+                "id": "r1",
+                "name": "Dati (CSV)",
+                "format": "CSV",
+                "url": "https://example.test/a.csv",
+                "datastore_active": False,
+            }
+        ],
+    }
+    info = {"serie": "S1", "count": 2, "members": []}
+    context = {"kind": "series", "label": "S1", "total": 2, "entries": []}
+    with (
+        mock.patch.object(dataset_page.series, "odf_series_info", return_value=info),
+        mock.patch.object(dataset_page.series, "odf_series_context", return_value=context),
+        mock.patch.object(dataset_page.resource, "odf_resource_views_by_id", return_value={}),
+        mock.patch.object(dataset_page.map_helpers, "odf_dataset_map_resource", return_value=None),
+        mock.patch.object(
+            dataset_page.dataset,
+            "odf_dataset_related",
+            return_value=[{"name": "r-correlato", "title": "Correlato"}],
+        ),
+    ):
+        page = dataset_page.odf_dataset_page(pkg)
+
+    details = page["details"]
+    assert details["notes"] == "Descrizione"
+    assert details["tags"] == "mobilità"
+    assert any(row[0] == "publisher" and "X" in row[1] for row in details["extra_rows"])
+    meta = {label: value for label, value in details["meta_rows"]}
+    assert meta["Identificatore"] == "demo"
+    assert meta["Editore"] == "Direzione Cultura"
+    assert meta["Parole chiave"] == "mobilità"
+    assert meta["Tema DCAT-AP_IT"] == ""
+    assert meta["High Value Dataset"] == "Sì"
+    assert meta["Serie di appartenenza"]["label"] == "S1"
+    assert meta["Serie di appartenenza"]["href"] == "/dataset/?odf_series=S1"
+
+    aside = page["aside"]
+    assert aside["has_related"] is True
+    assert aside["related_items"] == [{"href": "/dataset/r-correlato", "label": "Correlato"}]
+    assert aside["has_contact"] is True
+    assert aside["contact"]["structure"] == "Direzione Cultura"
+    summary = dict(aside["summary_rows"])
+    assert summary["Licenza"] == "CC-BY 4.0"
+    assert summary["Frequenza"] == "mensile"
+    assert summary["Pubblicato il"] == "01/09/2026"
+    assert summary["Ultima modifica"] == "02/09/2026"
+    assert summary["Visualizzazioni"] == "5"
+    assert summary["Annuario Statistico"]["href"] == "/annuario-statistico?capitolo=Trasporti"
+    assert aside["license_url"] == "https://creativecommons.org/licenses/by/4.0/"
+
+    rows = page["resources"]["rows"]
+    assert len(rows) == 1
+    assert rows[0]["display_name"] == "Dati (CSV)"
+    assert rows[0]["format_label"] == "CSV"
+    assert rows[0]["preview_reason"] == "datastore"
+    assert page["resources"]["map_href"] == ""
+    assert page["header"]["name"] == "demo"
+    assert page["header"]["display_name"] == "Dataset demo"
