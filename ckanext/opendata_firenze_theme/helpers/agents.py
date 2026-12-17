@@ -18,15 +18,33 @@ comando di backfill (`ckan odf-normalize-agents`). Vedi ADR 0016.
 import json
 import re
 
+from . import _common
+
 PREFIX = "Comune di Firenze - "
 
 # Campi stringa che contengono il nome di un ente (in cima al package o negli
 # extras, a seconda della forma del dict).
 TEXT_FIELDS = ("author", "maintainer", "holder_name", "publisher_name")
 
+# Forma unica del record agente DCAT per ruolo: nome localizzato, identificatore
+# e ruolo (`publisher`/`creator`). Normalizzazione, extra leggibili e «Chi
+# pubblica» leggono tutti questa descrizione.
+AGENT_ROLES = {
+    "publisher": {
+        "role": "publisher",
+        "name_key": "publisher_name",
+        "identifier_key": "publisher_identifier",
+    },
+    "creator": {
+        "role": "creator",
+        "name_key": "creator_name",
+        "identifier_key": "creator_identifier",
+    },
+}
+
 # Extras che contengono una lista di agenti con nome localizzato:
 # extra -> chiave che contiene {"it": ..., "en": ...}.
-JSON_FIELDS = {"creator": "creator_name", "publisher": "publisher_name"}
+JSON_FIELDS = {role: spec["name_key"] for role, spec in AGENT_ROLES.items()}
 
 # Unità organizzative che possono seguire il prefisso. "Asse" (es. "Asse V
 # PIUSS") è escluso di proposito: non è un ente e togliere il prefisso
@@ -74,6 +92,90 @@ def normalize_notes(notes):
         return _ARTICLES.get((pre, unit), f"{pre} {unit}")
 
     return _NOTE_RE.sub(_replace, notes)
+
+
+def _parse_json(value):
+    """Valore JSON già decodificato, oppure None se non è un agente."""
+    if isinstance(value, (list, dict)):
+        return value
+    if not isinstance(value, str):
+        return None
+    text = value.strip()
+    if not text.startswith(("{", "[")):
+        return None
+    try:
+        return json.loads(text)
+    except ValueError:
+        return None
+
+
+def localized_name(value):
+    """Nome da una forma localizzata {"it": ..., "en": ...} o stringa."""
+    if isinstance(value, dict):
+        return value.get("it") or value.get("en") or next(iter(value.values()), "")
+    if isinstance(value, str):
+        return value
+    return ""
+
+
+def agent_record(agent, role):
+    """Record normalizzato di un agente DCAT per il ruolo dato.
+
+    Ritorna `{role, name, identifier, label}` oppure None se l'elemento non
+    dichiara un nome. `label` è la forma leggibile `nome (identificatore)`.
+    """
+    spec = AGENT_ROLES.get(role)
+    if not spec or not isinstance(agent, dict):
+        return None
+    name = localized_name(agent.get(spec["name_key"]))
+    if not name:
+        return None
+    identifier = agent.get(spec["identifier_key"]) or ""
+    label = f"{name} ({identifier})" if identifier else name
+    return {
+        "role": spec["role"],
+        "name": name,
+        "identifier": str(identifier),
+        "label": label,
+        "raw": agent,
+    }
+
+
+def agent_records(value, role):
+    """Lista di record agente da un extra JSON (stringa, lista o dict)."""
+    parsed = _parse_json(value)
+    if parsed is None:
+        return []
+    items = parsed if isinstance(parsed, list) else [parsed]
+    records = []
+    for item in items:
+        record = agent_record(item, role)
+        if record:
+            records.append(record)
+    return records
+
+
+def agent_display(value, role):
+    """Testo leggibile di un extra agente: `nome (id); nome2`."""
+    return "; ".join(record["label"] for record in agent_records(value, role))
+
+
+def package_agent_name(pkg, role):
+    """Nome dell'agente di un package, con la precedenza di ADR 0016.
+
+    Per il publisher vince il campo `publisher_name`; solo se manca si legge
+    l'extra JSON `publisher` (stessa forma agente). Non si ricade mai
+    sull'`author`, che può essere un ente terzo.
+    """
+    spec = AGENT_ROLES.get(role)
+    if not spec or not isinstance(pkg, dict):
+        return ""
+    value = _common.pkg_field(pkg, spec["name_key"])
+    name = localized_name(value).strip() if value else ""
+    if name:
+        return name
+    records = agent_records(_common.pkg_field(pkg, role), role)
+    return records[0]["name"] if records else ""
 
 
 def _get_field(data_dict, key):

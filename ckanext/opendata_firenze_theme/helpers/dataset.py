@@ -3,7 +3,7 @@
 import ckan.lib.helpers as ckan_h
 import ckan.plugins.toolkit as toolkit
 
-from . import _common, quality, query
+from . import _common, agents, quality, query
 from .catalog import odf_package_theme
 from .constants import GEOMETRY_SHAPES, LOD_FORMATS_UPPER
 from .map import odf_format_is_geo
@@ -219,7 +219,7 @@ def odf_dataset_contact(pkg):
     fallback sicuro (può essere un fornitore o un ente terzo).
     """
     organization = pkg.get("organization") or {}
-    publisher = pkg.get("publisher_name") or odf_pkg_extra(pkg, "publisher_name") or ""
+    publisher = agents.package_agent_name(pkg, "publisher")
     return {
         "holder": pkg.get("holder_name")
         or odf_pkg_extra(pkg, "rights_holder")

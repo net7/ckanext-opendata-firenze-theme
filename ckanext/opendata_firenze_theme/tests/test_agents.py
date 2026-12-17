@@ -213,3 +213,100 @@ def test_package_update_removes_prefix():
     data = toolkit.get_action("package_show")({"ignore_auth": True}, {"id": pkg["id"]})
     assert data["author"] == "Direzione Cultura"
     assert data["notes"] == "Fonte: Direzione Cultura."
+
+
+def test_agent_records_share_one_shape_for_publisher_and_creator():
+    """Il record agente è unico: nome localizzato, identificatore, ruolo, label."""
+    publisher = json.dumps(
+        [
+            {
+                "publisher_identifier": "c_d612",
+                "publisher_name": {"it": "Direzione Cultura", "en": "Culture Dept"},
+            }
+        ]
+    )
+    records = agents.agent_records(publisher, "publisher")
+    assert records == [
+        {
+            "role": "publisher",
+            "name": "Direzione Cultura",
+            "identifier": "c_d612",
+            "label": "Direzione Cultura (c_d612)",
+            "raw": json.loads(publisher)[0],
+        }
+    ]
+    # fallback en quando it manca, e nome senza identificatore
+    record = agents.agent_record({"creator_name": {"en": "Environment Dept"}}, "creator")
+    assert record["name"] == "Environment Dept"
+    assert record["identifier"] == ""
+    assert record["label"] == "Environment Dept"
+    # ruolo sbagliato / agente senza nome / JSON rotto non producono record
+    assert agents.agent_record({"publisher_name": "X"}, "creator") is None
+    assert agents.agent_record({"publisher_identifier": "id"}, "publisher") is None
+    assert (
+        agents.agent_records(
+            [{"publisher_name": "A"}, {"publisher_name": "B", "publisher_identifier": "2"}],
+            "publisher",
+        )[1]["label"]
+        == "B (2)"
+    )
+    assert (
+        agents.agent_display([{"publisher_name": "A"}, {"publisher_name": "B"}], "publisher")
+        == "A; B"
+    )
+    assert agents.agent_display("{non-json", "publisher") == ""
+    # anche un singolo oggetto (non lista) ha la stessa forma
+    assert agents.agent_display({"creator_name": {"it": "Ufficio"}}, "creator") == "Ufficio"
+
+
+def test_package_agent_name_precedence():
+    publisher = json.dumps(
+        [{"publisher_name": {"it": "Direzione dal JSON"}, "publisher_identifier": "ID"}]
+    )
+    # publisher_name vince sull'extra JSON
+    assert (
+        agents.package_agent_name(
+            {
+                "publisher_name": "Direzione dal campo",
+                "extras": [{"key": "publisher", "value": publisher}],
+            },
+            "publisher",
+        )
+        == "Direzione dal campo"
+    )
+    # senza publisher_name si legge l'extra JSON
+    assert (
+        agents.package_agent_name(
+            {"extras": [{"key": "publisher", "value": publisher}]}, "publisher"
+        )
+        == "Direzione dal JSON"
+    )
+    # l'author non è mai un fallback del publisher (ADR 0016)
+    assert agents.package_agent_name({"author": "Ente terzo"}, "publisher") == ""
+
+
+def test_agent_normalization_display_and_contact_agree():
+    from ckanext.opendata_firenze_theme import helpers
+
+    publisher = json.dumps(
+        [
+            {
+                "publisher_identifier": "c_d612",
+                "publisher_name": {"it": "Comune di Firenze - Direzione Cultura"},
+            }
+        ]
+    )
+    data = {
+        "author": "Comune di Firenze - Direzione Cultura",
+        "extras": [{"key": "publisher", "value": publisher}],
+    }
+    agents.normalize_package(data)
+    # normalizzazione, extra leggibile e «Chi pubblica» leggono lo stesso record
+    cleaned = data["extras"][0]["value"]
+    assert json.loads(cleaned)[0]["publisher_name"]["it"] == "Direzione Cultura"
+    assert helpers.odf_extra_display("publisher", cleaned)["display"] == (
+        "Direzione Cultura (c_d612)"
+    )
+    contact = helpers.odf_dataset_contact(data)
+    assert contact["publisher"] == "Direzione Cultura"
+    assert contact["structure"] == "Direzione Cultura"

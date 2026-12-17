@@ -8,6 +8,7 @@ originale a parte per il dettaglio "Valore originale".
 
 import json
 
+from . import agents
 from .constants import THEMES
 from .format import odf_frequency_label
 
@@ -45,28 +46,6 @@ def _parse(value):
         return None
 
 
-def _name(value):
-    """Nome localizzato {'it': ..., 'en': ...} o stringa."""
-    if isinstance(value, dict):
-        return value.get("it") or value.get("en") or next(iter(value.values()), "")
-    return value if isinstance(value, str) else ""
-
-
-def _agents(parsed, name_key, id_key):
-    """Nomi degli agenti DCAT, con identificatore tra parentesi."""
-    if not isinstance(parsed, list):
-        return ""
-    names = []
-    for item in parsed:
-        if not isinstance(item, dict):
-            continue
-        name = _name(item.get(name_key))
-        ident = item.get(id_key) or ""
-        if name:
-            names.append(f"{name} ({ident})" if ident else name)
-    return "; ".join(names)
-
-
 def _theme_code(value):
     """Codice tema da un URI o da un codice già breve."""
     text = str(value or "").strip()
@@ -98,13 +77,8 @@ def _spatial(value):
 
 
 def _display(key, parsed):
-    if key in ("publisher", "creator"):
-        is_publisher = key == "publisher"
-        return _agents(
-            parsed,
-            "publisher_name" if is_publisher else "creator_name",
-            "publisher_identifier" if is_publisher else "creator_identifier",
-        )
+    if key in agents.AGENT_ROLES:
+        return agents.agent_display(parsed, key)
     if key == "themes_aggregate":
         items = parsed if isinstance(parsed, list) else [parsed]
         return _themes([item.get("theme") if isinstance(item, dict) else item for item in items])
