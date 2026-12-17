@@ -10,10 +10,12 @@ from ckan.plugins import toolkit
 from ckanext.opendata_firenze_theme.helpers import (
     _common,
     agents,
+    backfill,
     mapping,
     resource,
     separator,
 )
+from ckanext.opendata_firenze_theme.helpers.backfill import Entry, Outcome
 from ckanext.opendata_firenze_theme.helpers.map import GENERIC_MAP_VIEW_TYPES
 
 
@@ -142,6 +144,36 @@ def _candidates(context, dataset):
             yield None
 
 
+def _separator_entries(context, dataset):
+    """Planner del backfill separatori: solo dati, nessuna scrittura."""
+    for pkg in _candidates(context, dataset):
+        if pkg is None:
+            yield Entry("", "no_note")
+            continue
+        name = pkg.get("name") or pkg.get("id")
+        sep = separator.from_notes(pkg.get("notes"))
+        if not sep:
+            yield Entry(name, "no_note")
+            continue
+        if _extra_value(pkg, "separatore"):
+            yield Entry(name, "present")
+            continue
+        yield Entry(
+            name,
+            "change",
+            payload=(pkg, sep),
+            dry_line=f"{name}\t{sep}",
+        )
+
+
+def _separator_summary(counts, apply_):
+    verb = "Aggiornati" if apply_ else "Da aggiornare"
+    return (
+        f"{verb}: {counts.get('change', 0)}; già presenti: {counts.get('present', 0)}; "
+        f"senza nota: {counts.get('no_note', 0)}; errori: {counts.get('error', 0)}."
+    )
+
+
 @click.command("odf-extract-separators")
 @click.option(
     "--apply",
@@ -169,41 +201,22 @@ def extract_separators(apply_, dataset, limit):
     """
     context = {"ignore_auth": True}
     patch = toolkit.get_action("package_patch")
-    counts = {"added": 0, "present": 0, "no_note": 0, "errors": 0}
 
-    for pkg in _candidates(context, dataset):
-        if pkg is None:
-            counts["no_note"] += 1
-            continue
-        name = pkg.get("name") or pkg.get("id")
-        sep = separator.from_notes(pkg.get("notes"))
-        if not sep:
-            counts["no_note"] += 1
-            continue
-        if _extra_value(pkg, "separatore"):
-            counts["present"] += 1
-            continue
+    def apply_entry(entry):
+        pkg, _sep = entry.payload
+        data = {"notes": pkg.get("notes"), "extras": pkg.get("extras") or []}
+        separator.ensure_extra(data, create=True)
+        patch(context, {"id": pkg["id"], "extras": data["extras"]})
+        return Outcome("change")
 
-        if not apply_:
-            counts["added"] += 1
-            click.echo(f"{name}\t{sep}")
-        else:
-            try:
-                # Copia con la stessa forma di extras di package_show.
-                data = {"notes": pkg.get("notes"), "extras": pkg.get("extras") or []}
-                separator.ensure_extra(data, create=True)
-                patch(context, {"id": pkg["id"], "extras": data["extras"]})
-                counts["added"] += 1
-            except Exception as exc:  # noqa: BLE001 - un dataset rotto non ferma il backfill
-                counts["errors"] += 1
-                click.echo(f"Errore su {name}: {exc}", err=True)
-        if limit and counts["added"] >= limit:
-            break
-
-    verb = "Aggiornati" if apply_ else "Da aggiornare"
-    click.echo(
-        f"{verb}: {counts['added']}; già presenti: {counts['present']}; "
-        f"senza nota: {counts['no_note']}; errori: {counts['errors']}."
+    backfill.execute(
+        _separator_entries(context, dataset),
+        apply=apply_,
+        limit=limit,
+        apply_entry=apply_entry,
+        echo=click.echo,
+        error_echo=lambda message: click.echo(message, err=True),
+        summary=_separator_summary,
     )
 
 
@@ -224,6 +237,45 @@ def _package_candidates(context, dataset):
             yield show(context, {"id": pkg_id})
         except toolkit.ObjectNotFound:
             yield None
+
+
+def _agent_entries(context, dataset):
+    """Planner del backfill agenti."""
+    keys = ("notes", "author", "maintainer", "holder_name", "publisher_name", "creator")
+    for pkg in _package_candidates(context, dataset):
+        if pkg is None:
+            yield Entry("", "error")
+            continue
+        name = pkg.get("name") or pkg.get("id")
+        before = {key: pkg.get(key) for key in keys}
+        extras_before = copy.deepcopy(pkg.get("extras"))
+        agents.normalize_package(pkg)
+
+        data = {"id": pkg["id"]}
+        for key in keys:
+            if pkg.get(key) != before[key]:
+                data[key] = pkg.get(key)
+        if pkg.get("extras") != extras_before:
+            data["extras"] = pkg.get("extras")
+
+        if len(data) == 1:
+            yield Entry(name, "clean")
+            continue
+        changed_keys = ",".join(sorted(set(data) - {"id"}))
+        yield Entry(
+            name,
+            "change",
+            payload=data,
+            dry_line=f"{name}\t{changed_keys}",
+        )
+
+
+def _agent_summary(counts, apply_):
+    verb = "Aggiornati" if apply_ else "Da aggiornare"
+    return (
+        f"{verb}: {counts.get('change', 0)}; già puliti: {counts.get('clean', 0)}; "
+        f"errori: {counts.get('error', 0)}."
+    )
 
 
 @click.command("odf-normalize-agents")
@@ -253,46 +305,52 @@ def normalize_agents(apply_, dataset, limit):
     """
     context = {"ignore_auth": True}
     patch = toolkit.get_action("package_patch")
-    counts = {"changed": 0, "clean": 0, "errors": 0}
-    keys = ("notes", "author", "maintainer", "holder_name", "publisher_name", "creator")
 
-    for pkg in _package_candidates(context, dataset):
+    def apply_entry(entry):
+        patch(context, entry.payload)
+        return Outcome("change")
+
+    backfill.execute(
+        _agent_entries(context, dataset),
+        apply=apply_,
+        limit=limit,
+        apply_entry=apply_entry,
+        echo=click.echo,
+        error_echo=lambda message: click.echo(message, err=True),
+        summary=_agent_summary,
+    )
+
+
+def _resource_name_entries(context, dataset):
+    """Planner del backfill nomi risorse."""
+    query = model.Session.query(model.Resource).filter_by(state="active")
+    if dataset:
+        pkg = model.Package.get(dataset)
         if pkg is None:
-            counts["errors"] += 1
+            raise click.ClickException(f"Dataset non trovato: {dataset}")
+        query = query.filter(model.Resource.package_id == pkg.id)
+    query = query.order_by(model.Resource.package_id, model.Resource.position)
+
+    for res in query:
+        before = {"name": res.name, "format": res.format}
+        data = dict(before)
+        if not resource.odf_normalize_resource(data):
+            yield Entry(res.id, "clean")
             continue
-        name = pkg.get("name") or pkg.get("id")
-        before = {key: pkg.get(key) for key in keys}
-        extras_before = copy.deepcopy(pkg.get("extras"))
-        agents.normalize_package(pkg)
+        changed = {key: value for key, value in data.items() if value != before[key]}
+        yield Entry(
+            res.id,
+            "change",
+            payload={"id": res.id, **changed},
+            dry_line=f"{res.id}\t{','.join(sorted(changed))}",
+        )
 
-        data = {"id": pkg["id"]}
-        for key in keys:
-            if pkg.get(key) != before[key]:
-                data[key] = pkg.get(key)
-        if pkg.get("extras") != extras_before:
-            data["extras"] = pkg.get("extras")
 
-        if len(data) == 1:
-            counts["clean"] += 1
-            continue
-
-        if not apply_:
-            changed_keys = ",".join(sorted(set(data) - {"id"}))
-            counts["changed"] += 1
-            click.echo(f"{name}\t{changed_keys}")
-        else:
-            try:
-                patch(context, data)
-                counts["changed"] += 1
-            except Exception as exc:  # noqa: BLE001 - un dataset rotto non ferma il backfill
-                counts["errors"] += 1
-                click.echo(f"Errore su {name}: {exc}", err=True)
-        if limit and counts["changed"] >= limit:
-            break
-
-    verb = "Aggiornati" if apply_ else "Da aggiornare"
-    click.echo(
-        f"{verb}: {counts['changed']}; già puliti: {counts['clean']}; errori: {counts['errors']}."
+def _resource_name_summary(counts, apply_):
+    verb = "Aggiornate" if apply_ else "Da aggiornare"
+    return (
+        f"{verb}: {counts.get('change', 0)}; già pulite: {counts.get('clean', 0)}; "
+        f"errori: {counts.get('error', 0)}."
     )
 
 
@@ -324,40 +382,19 @@ def normalize_resource_names(apply_, dataset, limit):
     """
     context = {"ignore_auth": True}
     patch = toolkit.get_action("resource_patch")
-    counts = {"changed": 0, "clean": 0, "errors": 0}
 
-    query = model.Session.query(model.Resource).filter_by(state="active")
-    if dataset:
-        pkg = model.Package.get(dataset)
-        if pkg is None:
-            raise click.ClickException(f"Dataset non trovato: {dataset}")
-        query = query.filter(model.Resource.package_id == pkg.id)
-    query = query.order_by(model.Resource.package_id, model.Resource.position)
+    def apply_entry(entry):
+        patch(context, entry.payload)
+        return Outcome("change")
 
-    for res in query:
-        before = {"name": res.name, "format": res.format}
-        data = dict(before)
-        if not resource.odf_normalize_resource(data):
-            counts["clean"] += 1
-            continue
-        changed = {key: value for key, value in data.items() if value != before[key]}
-
-        if not apply_:
-            counts["changed"] += 1
-            click.echo(f"{res.id}\t{','.join(sorted(changed))}")
-        else:
-            try:
-                patch(context, {"id": res.id, **changed})
-                counts["changed"] += 1
-            except Exception as exc:  # noqa: BLE001 - una risorsa rotta non ferma il backfill
-                counts["errors"] += 1
-                click.echo(f"Errore su {res.id}: {exc}", err=True)
-        if limit and counts["changed"] >= limit:
-            break
-
-    verb = "Aggiornate" if apply_ else "Da aggiornare"
-    click.echo(
-        f"{verb}: {counts['changed']}; già pulite: {counts['clean']}; errori: {counts['errors']}."
+    backfill.execute(
+        _resource_name_entries(context, dataset),
+        apply=apply_,
+        limit=limit,
+        apply_entry=apply_entry,
+        echo=click.echo,
+        error_echo=lambda message: click.echo(message, err=True),
+        summary=_resource_name_summary,
     )
 
 
@@ -410,6 +447,84 @@ def _package_index(packages):
     return index, duplicates
 
 
+def _mapping_conflict_lines(name, conflicts):
+    return "\n".join(
+        f"conflitto\t{name}\t{key}\t{old_value!r} != {proposed!r}"
+        for key, (old_value, proposed) in conflicts.items()
+    )
+
+
+def _mapping_plan(mapping_data, index, duplicates, existing_by_identifier):
+    """Planner del backfill mapping: ritorna (entries, tail)."""
+    entries = []
+    for identifier, desired in mapping_data["fields"].items():
+        if identifier in duplicates:
+            entries.append(Entry(identifier, "ambiguous", message=f"ambiguo\t{identifier}"))
+            continue
+        pkg = index.get(identifier)
+        if pkg is None:
+            staging_name = (
+                mapping_data["chapters"].get(identifier, {})
+                or mapping_data["series_members"].get(identifier, {})
+            ).get("staging_name", "")
+            entries.append(
+                Entry(
+                    identifier,
+                    "missing",
+                    message=f"mancante\t{identifier}\t{staging_name}",
+                )
+            )
+            continue
+        name = pkg.get("name") or identifier
+        changes, conflicts = mapping.compute_changes(existing_by_identifier[identifier], desired)
+        message = _mapping_conflict_lines(name, conflicts)
+        if changes:
+            status = "change"
+            extra = ("conflict",) if conflicts else ()
+            dry_line = f"{name}\t{','.join(changes)}"
+        elif conflicts:
+            status, extra, dry_line = "conflict", (), ""
+        else:
+            status, extra, dry_line = "clean", (), ""
+        entries.append(
+            Entry(
+                name,
+                status,
+                payload={"pkg": pkg, "desired": desired},
+                message=message,
+                dry_line=dry_line,
+                recheck=True,
+                extra_statuses=extra,
+            )
+        )
+
+    tail = []
+    for _identifier, info in mapping.series_chapter_candidates(
+        mapping_data, existing_by_identifier
+    ).items():
+        tail.append(
+            Entry(
+                info["staging_name"],
+                "review",
+                message=(
+                    f"da_decidere\t{info['staging_name']}\t"
+                    f"capitolo serie {info['serie_titolo']} -> {info['capitolo']}"
+                ),
+            )
+        )
+    return entries, tail
+
+
+def _mapping_summary(counts, apply_):
+    verb = "Aggiornati" if apply_ else "Da aggiornare"
+    return (
+        f"{verb}: {counts.get('change', 0)}; già allineati: {counts.get('clean', 0)}; "
+        f"conflitti: {counts.get('conflict', 0)}; mancanti: {counts.get('missing', 0)}; "
+        f"ambigui: {counts.get('ambiguous', 0)}; da decidere: {counts.get('review', 0)}; "
+        f"errori: {counts.get('error', 0)}."
+    )
+
+
 @click.command("odf-backfill-mapping")
 @click.option(
     "--annuario",
@@ -456,87 +571,41 @@ def backfill_mapping(annuario_path, serie_path, apply_, limit):
     existing_by_identifier = {
         identifier: _common._pkg_extras(pkg) for identifier, pkg in index.items()
     }
+    entries, tail = _mapping_plan(mapping_data, index, duplicates, existing_by_identifier)
 
-    counts = {
-        "changed": 0,
-        "clean": 0,
-        "conflicts": 0,
-        "missing": 0,
-        "ambiguous": 0,
-        "review": 0,
-        "errors": 0,
-    }
     patch = toolkit.get_action("package_patch")
     show = toolkit.get_action("package_show")
 
-    for identifier, desired in mapping_data["fields"].items():
-        if identifier in duplicates:
-            counts["ambiguous"] += 1
-            click.echo(f"ambiguo\t{identifier}")
-            continue
-        pkg = index.get(identifier)
-        if pkg is None:
-            counts["missing"] += 1
-            staging_name = (
-                mapping_data["chapters"].get(identifier, {})
-                or mapping_data["series_members"].get(identifier, {})
-            ).get("staging_name", "")
-            click.echo(f"mancante\t{identifier}\t{staging_name}")
-            continue
-        name = pkg.get("name") or identifier
-        current = None
-        if apply_:
-            try:
-                # package_search appiattisce negli extras anche i campi dello
-                # schema (es. identifier, publisher_name): per il patch servono
-                # gli extras veri del package, altrimenti la validazione CKAN
-                # li rifiuta come duplicati dei campi schema. Rileggere qui
-                # ricalcola anche i conflitti sullo stato corrente, non su uno
-                # snapshot della ricerca potenzialmente vecchio.
-                current = show(context, {"id": pkg["id"]})
-            except Exception as exc:  # noqa: BLE001 - un dataset rotto non ferma il backfill
-                counts["errors"] += 1
-                click.echo(f"Errore su {name}: {exc}", err=True)
-                continue
-            existing = _common._pkg_extras(current)
-        else:
-            existing = existing_by_identifier[identifier]
+    def apply_entry(entry):
+        pkg = entry.payload["pkg"]
+        desired = entry.payload["desired"]
+        name = entry.key
+        # Rileggere il package ricalcola i conflitti sullo stato corrente, non
+        # su uno snapshot della ricerca potenzialmente vecchio. package_show
+        # restituisce anche gli extras veri (senza i campi schema appiattiti).
+        current = show(context, {"id": pkg["id"]})
+        existing = _common._pkg_extras(current)
         changes, conflicts = mapping.compute_changes(existing, desired)
-        if conflicts:
-            counts["conflicts"] += 1
-            for key, (old_value, proposed) in conflicts.items():
-                click.echo(f"conflitto\t{name}\t{key}\t{old_value!r} != {proposed!r}")
+        message = _mapping_conflict_lines(name, conflicts)
         if not changes:
-            if not conflicts:
-                counts["clean"] += 1
-            continue
-
-        if not apply_:
-            counts["changed"] += 1
-            click.echo(f"{name}\t{','.join(changes)}")
-        else:
-            try:
-                new_extras = mapping.update_extras(current.get("extras") or [], changes)
-                patch(context, {"id": pkg["id"], "extras": new_extras})
-                counts["changed"] += 1
-            except Exception as exc:  # noqa: BLE001 - un dataset rotto non ferma il backfill
-                counts["errors"] += 1
-                click.echo(f"Errore su {name}: {exc}", err=True)
-        if limit and counts["changed"] >= limit:
-            break
-
-    candidates = mapping.series_chapter_candidates(mapping_data, existing_by_identifier)
-    for _identifier, info in candidates.items():
-        counts["review"] += 1
-        click.echo(
-            f"da_decidere\t{info['staging_name']}\t"
-            f"capitolo serie {info['serie_titolo']} -> {info['capitolo']}"
+            if conflicts:
+                return Outcome("conflict", message=message)
+            return Outcome("clean")
+        new_extras = mapping.update_extras(current.get("extras") or [], changes)
+        patch(context, {"id": pkg["id"], "extras": new_extras})
+        return Outcome(
+            "change",
+            message=message,
+            extra_statuses=("conflict",) if conflicts else (),
         )
 
-    verb = "Aggiornati" if apply_ else "Da aggiornare"
-    click.echo(
-        f"{verb}: {counts['changed']}; già allineati: {counts['clean']}; "
-        f"conflitti: {counts['conflicts']}; mancanti: {counts['missing']}; "
-        f"ambigui: {counts['ambiguous']}; da decidere: {counts['review']}; "
-        f"errori: {counts['errors']}."
+    backfill.execute(
+        entries,
+        apply=apply_,
+        limit=limit,
+        apply_entry=apply_entry,
+        echo=click.echo,
+        error_echo=lambda message: click.echo(message, err=True),
+        summary=_mapping_summary,
+        tail=tail,
     )
