@@ -1,57 +1,29 @@
 {% from 'snippets/opendata_firenze_theme/icon.html' import icon %}
 {% from 'snippets/opendata_firenze_theme/open-data-logo.html' import open_data_logo %}
-{% set nav_items = [
-  {'label': _('Catalogo'), 'href': h.url_for('dataset.search')},
-  {'label': _('Annuario Statistico'), 'href': h.url_for('odf_pages.annuario')},
-  {'label': _('Sviluppatori & LOD'), 'href': h.url_for('odf_pages.sviluppatori')},
-  {'label': _('Collaborazione'), 'href': h.url_for('/contact')}
-] %}
-{% set external_links = [
-  {'label': _('URP'), 'href': 'https://www.comune.firenze.it/servizi/salute-benessere-e-assistenza/sportelli-al-cittadino-urp'},
-  {'label': _('Amministrazione Trasparente'), 'href': 'https://www.comune.fi.it/pagina/amministrazione-trasparente'},
-  {'label': _('Albo Pretorio'), 'href': 'https://www.comune.fi.it/pagina/albo-pretorio'},
-  {'label': _('Firenze Patrimonio Mondiale'), 'href': 'http://www.firenzepatrimoniomondiale.it/'},
-  {'label': _('Posta Elettronica Certificata'), 'href': 'https://www.comune.fi.it/pagina/firma-digitale-e-posta-elettronica-certificata-pec'}
-] %}
-{% set legal_links = [
-  {'label': _('Redazione web'), 'href': 'https://www.comune.fi.it/pagina/redazione-web'},
-  {'label': _('Privacy'), 'href': 'https://www.comune.fi.it/pagina/privacy'},
-  {'label': _('Note legali'), 'href': 'https://www.comune.fi.it/pagina/note-legali'},
-  {'label': _('Dichiarazione di accessibilità'), 'href': 'https://form.agid.gov.it/view/c20d41a0-7673-11ef-b27f-2f19d2dc1a81'},
-  {'label': 'CC BY 4.0 IT', 'href': 'https://creativecommons.org/licenses/by/4.0/deed.it'}
-] %}
-{% set social_links = [
-  {'label': 'Facebook', 'icon': 'social-facebook', 'href': 'https://www.facebook.com/cittadifirenzeufficiale/'},
-  {'label': 'Instagram', 'icon': 'social-instagram', 'href': 'https://www.instagram.com/cittadifirenzeufficiale/'},
-  {'label': 'YouTube', 'icon': 'social-youtube', 'href': 'https://www.youtube.com/user/comunefirenze/'},
-  {'label': 'Telegram', 'icon': 'social-telegram', 'href': 'https://t.me/cittadifirenzeufficiale'},
-  {'label': 'WhatsApp', 'icon': 'social-whatsapp', 'href': 'https://www.whatsapp.com/channel/0029VaA2qAMAzNbpRQP92u3P'},
-  {'label': 'X (Twitter)', 'icon': 'social-x', 'href': 'https://twitter.com/comunefi'},
-  {'label': 'LinkedIn', 'icon': 'social-linkedin', 'href': 'https://www.linkedin.com/company/comunefirenze'}
-] %}
+{% set shell = h.odf_site_navigation() %}
 <footer class="rtt-footer">
   <div class="rtt-container rtt-footer__main">
     <div class="rtt-footer__brand">
-      <a href="https://www.comune.fi.it/" aria-label="{{ _('Comune di Firenze') }}"><img class="rtt-footer__comune" src="{{ h.url_for_static('/brand/logo-comune-firenze-footer.png') }}" alt="{{ _('Comune di Firenze') }}" height="50"></a>
+      <a href="{{ shell.municipality_url }}" aria-label="{{ _('Comune di Firenze') }}"><img class="rtt-footer__comune" src="{{ h.url_for_static('/brand/logo-comune-firenze-footer.png') }}" alt="{{ _('Comune di Firenze') }}" height="50"></a>
       {{ open_data_logo('rtt-footer__opendata') }}
       <p class="rtt-footer__note">{{ _('I dati personali pubblicati sono riutilizzabili solo alle condizioni previste dalla direttiva comunitaria 2003/98/CE e dal d.lgs. 36/2006.') }}</p>
     </div>
     <nav class="rtt-footer__columns" aria-label="{{ _('Collegamenti') }}">
       <div class="rtt-footer__col">
-        {% for item in nav_items %}
+        {% for item in shell.nav %}
         <a class="rtt-footer__link" href="{{ item.href }}">{{ item.label }}</a>
         {% endfor %}
       </div>
       <div class="rtt-footer__col">
-        {% for item in external_links %}
+        {% for item in shell.external %}
         <a class="rtt-footer__link" href="{{ item.href }}">{{ item.label }}</a>
         {% endfor %}
       </div>
     </nav>
     <div class="rtt-footer__contact">
-      <p class="rtt-footer__desc">{{ _('Comune di Firenze · Palazzo Vecchio') }}<br>{{ _('Piazza della Signoria, 50122 Firenze') }}<br>{{ _('P.IVA 01307110484 · tel.') }} <a class="rtt-footer__link" href="tel:055055">055055</a></p>
+      <p class="rtt-footer__desc">{{ _('Comune di Firenze · Palazzo Vecchio') }}<br>{{ _('Piazza della Signoria, 50122 Firenze') }}<br>{{ _('P.IVA 01307110484 · tel.') }} <a class="rtt-footer__link" href="tel:{{ shell.phone }}">{{ shell.phone }}</a></p>
       <ul class="rtt-footer__social" aria-label="{{ _('Canali social') }}">
-        {% for social in social_links %}
+        {% for social in shell.social %}
         <li>
           <a class="rtt-footer__social-link" href="{{ social.href }}" aria-label="{{ social.label }}" target="_blank" rel="noopener">{{ icon(social.icon, 20) }}</a>
         </li>
@@ -60,7 +32,7 @@
     </div>
   </div>
   <div class="rtt-container rtt-footer__legal">
-    {% for item in legal_links %}
+    {% for item in shell.legal %}
     <a class="rtt-footer__legal-link" href="{{ item.href }}">{{ item.label }}</a>
     {% endfor %}
   </div>

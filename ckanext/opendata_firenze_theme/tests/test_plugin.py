@@ -106,6 +106,7 @@ def test_template_helpers_registered():
         "odf_shp_crs",
         "odf_viewer_preload",
         "odf_breadcrumbs",
+        "odf_site_navigation",
         "odf_dataset_page",
         "odf_dataset_is_geo",
         "odf_number",

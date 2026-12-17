@@ -95,7 +95,7 @@ from .map import (
     odf_views_map_first,
     odf_wms_layer,
 )
-from .navigation import odf_breadcrumbs
+from .navigation import odf_breadcrumbs, odf_site_navigation
 from .query import FACET_ORDER
 from .resource import (
     odf_preview_reason_text,

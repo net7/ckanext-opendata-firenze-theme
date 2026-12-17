@@ -3,12 +3,8 @@
 #}
 {% from 'snippets/opendata_firenze_theme/icon.html' import icon %}
 {% set current_path = request.path %}
-{% set tabs = [
-  {'label': _('Home'), 'href': h.url_for('home.index'), 'icon': 'home', 'match': '/'},
-  {'label': _('Catalogo'), 'href': h.url_for('dataset.search'), 'icon': 'catalog', 'match': '/dataset'},
-  {'label': _('Annuario'), 'href': h.url_for('odf_pages.annuario'), 'icon': 'book-open', 'match': '/annuario-statistico'},
-  {'label': _('API'), 'href': h.url_for('odf_pages.sviluppatori'), 'icon': 'code', 'match': '/sviluppatori-e-lod'}
-] %}
+{% set tabs = h.odf_site_navigation().tabs %}
+
 <nav class="rtt-tabbar" aria-label="{{ _('Navigazione rapida') }}">
   {% for tab in tabs %}
   {% set is_active = current_path == tab.match if tab.match == '/' else current_path.startswith(tab.match) %}

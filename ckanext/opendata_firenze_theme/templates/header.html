@@ -1,23 +1,11 @@
 {% from 'snippets/opendata_firenze_theme/icon.html' import icon %}
 {% from 'snippets/opendata_firenze_theme/open-data-logo.html' import open_data_logo %}
 {% set current_path = request.path %}
-{% set home_url = h.url_for('home.index') %}
-{% set cta_url = h.url_for('/contact') %}
-{% set nav_items = [
-  {'label': _('Catalogo'), 'href': h.url_for('dataset.search'), 'match': '/dataset'},
-  {'label': _('Annuario Statistico'), 'href': h.url_for('odf_pages.annuario'), 'match': '/annuario-statistico'},
-  {'label': _('Sviluppatori & LOD'), 'href': h.url_for('odf_pages.sviluppatori'), 'match': '/sviluppatori-e-lod'},
-  {'label': _('Collaborazione'), 'href': h.url_for('/contact'), 'match': '/contact'}
-] %}
-{% set social_links = [
-  {'label': 'Facebook', 'icon': 'social-facebook', 'href': 'https://www.facebook.com/cittadifirenzeufficiale/'},
-  {'label': 'Instagram', 'icon': 'social-instagram', 'href': 'https://www.instagram.com/cittadifirenzeufficiale/'},
-  {'label': 'YouTube', 'icon': 'social-youtube', 'href': 'https://www.youtube.com/user/comunefirenze/'},
-  {'label': 'Telegram', 'icon': 'social-telegram', 'href': 'https://t.me/cittadifirenzeufficiale'},
-  {'label': 'WhatsApp', 'icon': 'social-whatsapp', 'href': 'https://www.whatsapp.com/channel/0029VaA2qAMAzNbpRQP92u3P'},
-  {'label': 'X (Twitter)', 'icon': 'social-x', 'href': 'https://twitter.com/comunefi'},
-  {'label': 'LinkedIn', 'icon': 'social-linkedin', 'href': 'https://www.linkedin.com/company/comunefirenze'}
-] %}
+{% set shell = h.odf_site_navigation() %}
+{% set home_url = shell.home_url %}
+{% set cta_url = shell.contact_url %}
+{% set nav_items = shell.nav %}
+{% set social_links = shell.social %}
 <header class="rtt-header" id="rtt-header" data-rtt-header>
   <div class="rtt-header__top">
     <div class="rtt-container rtt-header__top-inner">
