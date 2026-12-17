@@ -336,6 +336,10 @@ def test_series_context_falls_back_to_series(with_plugins, with_request_context)
     assert context["label"] == "S"
     assert context["total"] == 3
     assert [item["name"] for item in context["entries"]] == ["a"]
+    assert context["badge"]["label"] == "Serie · 3 dataset"
+    assert context["panel"]["title"] == "Serie «S»"
+    assert context["panel"]["catalog_href"] == "/dataset/?odf_series=S"
+    assert context["panel"]["entries"][0]["href"] == "/dataset/a"
 
 
 @pytest.mark.ckan_config("ckan.plugins", PLUGIN)
@@ -373,6 +377,8 @@ def test_series_context_empty(with_plugins, with_request_context):
             "entries": [],
             "serie": "",
             "serie_total": 0,
+            "badge": None,
+            "panel": None,
         }
 
 

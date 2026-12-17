@@ -15,6 +15,7 @@ import ckan.plugins.toolkit as toolkit
 from . import _common, query
 from .dataset import odf_dataset_formats, odf_pkg_extra
 from .format import odf_filesize
+from .map import odf_format_is_geo
 from .resource import odf_resource_download_url
 
 _SERIES_SORT = "title_string asc"
@@ -237,6 +238,76 @@ def odf_dataset_revisions(pkg, limit=20):
     return _revision_items(pkg, limit)
 
 
+def odf_series_badge(serie_total):
+    """Badge della serie per la testata della scheda, o None se non serve."""
+    if not serie_total or serie_total <= 1:
+        return None
+    return {
+        "label": toolkit._("Serie · {num} dataset").format(num=serie_total),
+        "kind": "serie",
+        "icon": "rectangle-stack",
+    }
+
+
+def _panel_entry(item, temporale):
+    """Voce pronta del pannello serie/revisioni (titolo, chip, download)."""
+    year = item.get("year")
+    title = (
+        toolkit._("Anno {year}").format(year=year)
+        if temporale and year
+        else item.get("title") or item.get("name") or ""
+    )
+    download = item.get("download") or ""
+    return {
+        "name": item.get("name"),
+        "title": title,
+        "href": toolkit.url_for("dataset.read", id=item.get("name")),
+        "chips": [
+            {"label": fmt, "tone": "geo" if odf_format_is_geo(fmt) else "neutral"}
+            for fmt in (item.get("formats") or [])[:3]
+        ],
+        "size": item.get("size") or "",
+        "download": download,
+        "download_label": toolkit._("Scarica {label}").format(label=title) if download else "",
+    }
+
+
+def _series_panel(context):
+    """Modello pronto del pannello serie/revisioni (None se non da mostrare)."""
+    kind = context.get("kind")
+    entries = context.get("entries") or []
+    if not kind or not entries:
+        return None
+    if kind == "revisions":
+        return {
+            "kind": kind,
+            "title": toolkit._("Revisioni temporali"),
+            "note": toolkit._(
+                "Questo dataset viene aggiornato periodicamente: qui trovi le "
+                "revisioni pubblicate negli anni precedenti."
+            ),
+            "accordion_title": toolkit._("Revisioni precedenti · {num}").format(num=len(entries)),
+            "entries": [_panel_entry(item, True) for item in entries],
+            "download_all_label": toolkit._("Scarica tutta la serie"),
+            "catalog_href": "",
+            "catalog_label": "",
+        }
+    label = context.get("label") or ""
+    return {
+        "kind": kind,
+        "title": toolkit._("Serie «{serie}»").format(serie=label),
+        "note": toolkit._(
+            "Questo dataset fa parte di una serie di {num} dataset collegati. "
+            "Aprime uno per vederne la scheda."
+        ).format(num=context.get("total") or len(entries)),
+        "accordion_title": toolkit._("I dataset della serie · {num}").format(num=len(entries)),
+        "entries": [_panel_entry(item, False) for item in entries],
+        "download_all_label": toolkit._("Scarica tutta la serie"),
+        "catalog_href": toolkit.url_for("dataset.search", odf_series=label),
+        "catalog_label": toolkit._("Vedi tutta la serie nel catalogo"),
+    }
+
+
 def odf_series_context(pkg, info=None, limit=20):
     """Contesto del pannello serie/revisioni della scheda, in una sola risoluzione.
 
@@ -247,7 +318,11 @@ def odf_series_context(pkg, info=None, limit=20):
     - `total`: totale dei dataset del ramo attivo, incluso quello corrente;
     - `entries`: voci pronte per il pannello, escluso il dataset corrente;
     - `serie`/`serie_total`: la serie dichiarata dall'extra e il suo totale,
-      indipendenti dal ramo, per il badge e la tabella metadati della testata.
+      indipendenti dal ramo, per il badge e la tabella metadati della testata;
+    - `badge`: badge pronto per la testata (`None` se la serie non ha altri
+      dataset);
+    - `panel`: modello pronto del pannello (titoli, note, voci, link al
+      catalogo), `None` se non c'è nulla da mostrare.
 
     `info` permette di riusare un `odf_series_info` già calcolato dalla scheda
     per il badge: così la serie non viene cercata due volte. La chiave si chiama
@@ -273,4 +348,6 @@ def odf_series_context(pkg, info=None, limit=20):
             total=info["count"],
             entries=info["members"],
         )
+    context["badge"] = odf_series_badge(info["count"])
+    context["panel"] = _series_panel(context)
     return context

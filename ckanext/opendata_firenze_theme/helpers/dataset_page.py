@@ -253,6 +253,7 @@ def odf_dataset_page(pkg, tab="essenziale"):
             "is_geo": facts["is_geo"],
             "serie": info["serie"],
             "serie_total": info["count"],
+            "serie_badge": series.odf_series_badge(info["count"]),
             "geometry": facts["geometry"],
             "uso": dataset.odf_pkg_extra(pkg, "uso"),
             "can_edit": _can_edit(pkg),
