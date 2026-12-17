@@ -91,7 +91,7 @@ def test_template_helpers_registered():
         "odf_card_models",
         "odf_consultati_card_model",
         "odf_consultati_card_models",
-        "odf_home_sections",
+        "odf_home_render_plan",
         "odf_most_viewed",
         "odf_geo_datasets",
         "odf_geo_search_query",

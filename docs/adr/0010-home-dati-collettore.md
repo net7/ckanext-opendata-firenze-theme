@@ -20,10 +20,10 @@ incluso ne chiamava un altro. Ne seguivano tre problemi:
 
 ## Decisione
 
-1. **Un collettore per render**: `helpers/home_sections.odf_home_sections(blocks)`
-   riceve i blocchi attivi (nell'ordine configurato) e ritorna
-   `{id_blocco: dati}`. `home/index.html` lo chiama una volta e include ogni
-   blocco con `block_data`.
+1. **Un render-plan per render**: `home_blocks.odf_home_render_plan()`
+   restituisce i blocchi attivi, nell'ordine configurato, già arricchiti con
+   `data`. `home/index.html` lo chiama una volta e include ogni blocco con
+   `block_data`; il vecchio module `home_sections` non esiste più.
 2. **Blocchi renderer**: i template dei blocchi non chiamano più `h.odf_*`;
    leggono `block_data`. Lo snippet della hero riceve `count`, quello dei KPI
    `kpis`, quello dei temi `themes`; i caroselli ricevono le liste di dataset.
@@ -51,7 +51,7 @@ incluso ne chiamava un altro. Ne seguivano tre problemi:
   altre restano, perché i conteggi di capitoli e serie sono `[* TO *]` su campi
   tokenizzati e non si possono ricavare da una faccetta.
 - I test possono verificare i dati con una sola funzione
-  (`odf_home_sections`) invece di sostituire `_search` per ogni blocco.
+  (`odf_home_render_plan`) invece di sostituire `_search` per ogni blocco.
 - L'ordine, i testi e l'attivazione dei blocchi non cambiano: la home
   configurata resta identica (verificato su dev: stesse card per sezione, stessi
   KPI).

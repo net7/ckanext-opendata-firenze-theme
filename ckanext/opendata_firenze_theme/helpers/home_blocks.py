@@ -28,7 +28,7 @@ from urllib.parse import urlparse
 
 import ckan.plugins.toolkit as toolkit
 
-from . import catalog, dataset, home, query
+from . import dataset, home, most_viewed, query
 from .constants import DEFAULT_MOST_VIEWED_PERIOD, MOST_VIEWED_PERIODS
 
 log = logging.getLogger(__name__)
@@ -93,37 +93,13 @@ def _lod(cache, block):
     return _datasets(home.odf_lod_datasets(block["limit"]), cache)
 
 
-def _consultati_cards(pkgs, cache, **options):
-    """Card "I più consultati" pronte, condividendo i fatti fra i blocchi."""
-    cached = cache.setdefault("facts", {})
-    cards = []
-    for pkg in pkgs or []:
-        if not isinstance(pkg, dict):
-            continue
-        pkg_id = pkg.get("id")
-        facts = None
-        if pkg_id:
-            if pkg_id not in cached:
-                cached[pkg_id] = dataset.odf_dataset_facts(pkg)
-            facts = cached[pkg_id]
-        cards.append(catalog.odf_consultati_card_model(pkg, facts=facts, **options))
-    return cards
-
-
 def _most_viewed(cache, block):
-    """Dati di "I più consultati", con fallback se il tracking non risponde."""
-    period = block.get("period", DEFAULT_MOST_VIEWED_PERIOD)
-    datasets = home.odf_most_viewed(block["limit"], period)
-    if datasets is None:
-        datasets = home.odf_most_viewed_fallback(block["limit"])
-        return {
-            "cards": _consultati_cards(datasets, cache, views_period=0),
-            "period_label": "",
-        }
-    return {
-        "cards": _consultati_cards(datasets, cache),
-        "period_label": home.odf_most_viewed_label(period),
-    }
+    """Dati di "I più consultati": il module dedicato possiede il modello."""
+    return most_viewed.odf_most_viewed_block(
+        limit=block["limit"],
+        period=block.get("period", DEFAULT_MOST_VIEWED_PERIOD),
+        facts_cache=cache.setdefault("facts", {}),
+    )
 
 
 def _news(cache, block):
@@ -255,21 +231,64 @@ DEFAULT_IDS = tuple(block["id"] for block in BLOCKS)
 _BY_ID = {block["id"]: block for block in BLOCKS}
 
 
+def _field_default(meta):
+    """Valore di default di un campo, già pronto per il salvataggio/entry."""
+    if not meta:
+        return ""
+    default = meta.get("default", "")
+    if meta["type"] == "select":
+        return default
+    return toolkit._(default) if default else ""
+
+
+def _clean_stored_value(block_id, field, meta, raw):
+    """Normalizza un valore letto dalla configurazione salvata."""
+    value = raw.strip() if isinstance(raw, str) else ""
+    if meta["type"] == "select":
+        return value if value in meta["options"] else meta["default"]
+    if meta["type"] == "url" and value and not _valid_url(value):
+        # difesa in profondita': un valore scritto direttamente via API o
+        # da un override di config non deve finire in un href.
+        log.warning(
+            "URL non valido per %s.%s in %s: valore scartato",
+            block_id,
+            field,
+            OPTION,
+        )
+        return ""
+    return value
+
+
+def _clean_form_value(meta, raw):
+    """Normalizza un valore arrivato dal form admin."""
+    if meta["type"] == "select":
+        # Campo assente (POST parziale): default. Valore presente ma fuori
+        # elenco: lo segnala validate_entries, non lo salviamo.
+        if raw is None:
+            return meta["default"]
+        return raw.strip() if isinstance(raw, str) else ""
+    return raw.strip() if isinstance(raw, str) else ""
+
+
+def _field_error(meta, value):
+    """Messaggio di validazione del campo, oppure ''."""
+    if meta["type"] == "select":
+        if value not in meta["options"]:
+            return toolkit._("Scegli un periodo valido.")
+        return ""
+    if meta["type"] == "url" and value and not _valid_url(value):
+        return toolkit._("Inserisci un percorso che inizia con / oppure un URL http(s).")
+    return ""
+
+
 def _default_entry(block_id):
     block = _BY_ID[block_id]
     entry = {"id": block_id, "enabled": True}
     for field in ENTRY_FIELDS:
-        meta = block["fields"].get(field)
-        default = meta["default"] if meta else ""
-        entry[field] = toolkit._(default) if default else ""
-    # Campi tipizzati aggiuntivi (es. il periodo de "I più consultati").
+        entry[field] = _field_default(block["fields"].get(field))
     for field, meta in block["fields"].items():
-        if field in ENTRY_FIELDS:
-            continue
-        default = meta.get("default", "")
-        entry[field] = (
-            default if meta["type"] == "select" else (toolkit._(default) if default else "")
-        )
+        if field not in entry:
+            entry[field] = _field_default(meta)
     return entry
 
 
@@ -281,24 +300,7 @@ def _normalize_entry(item):
         if field not in item:
             # config parziale/vecchia: resta il default
             continue
-        value = item[field]
-        value = value.strip() if isinstance(value, str) else ""
-        if meta["type"] == "select":
-            if value not in meta["options"]:
-                value = meta["default"]
-            entry[field] = value
-            continue
-        if meta["type"] == "url" and value and not _valid_url(value):
-            # difesa in profondita': un valore scritto direttamente via API o
-            # da un override di config non deve finire in un href.
-            log.warning(
-                "URL non valido per %s.%s in %s: valore scartato",
-                block_id,
-                field,
-                OPTION,
-            )
-            value = ""
-        entry[field] = value
+        entry[field] = _clean_stored_value(block_id, field, meta, item[field])
     return entry
 
 
@@ -383,19 +385,9 @@ def validate_entries(entries):
     errors = {}
     for entry in entries:
         for field, meta in _BY_ID[entry["id"]]["fields"].items():
-            value = entry.get(field, "")
-            if meta["type"] == "select":
-                if value not in meta["options"]:
-                    errors.setdefault(entry["id"], {})[field] = toolkit._(
-                        "Scegli un periodo valido."
-                    )
-                continue
-            if meta["type"] != "url":
-                continue
-            if value and not _valid_url(value):
-                errors.setdefault(entry["id"], {})[field] = toolkit._(
-                    "Inserisci un percorso che inizia con / oppure un URL http(s)."
-                )
+            error = _field_error(meta, entry.get(field, ""))
+            if error:
+                errors.setdefault(entry["id"], {})[field] = error
     return errors
 
 
@@ -428,21 +420,42 @@ def admin_blocks(entries):
     ]
 
 
+def _block_view(entry):
+    """Vista pubblica/configurabile di un blocco (senza i dati del render)."""
+    descriptor = _BY_ID[entry["id"]]
+    return {
+        "id": entry["id"],
+        "template": descriptor["template"],
+        "title": entry.get("title", ""),
+        "subtitle": entry.get("subtitle", ""),
+        "cta_label": entry.get("cta_label", ""),
+        "cta_url": entry.get("cta_url", ""),
+        **{name: entry.get(name, "") for name in descriptor["fields"]},
+    }
+
+
 def odf_home_blocks():
     """Blocchi attivi, nell'ordine configurato, con i testi da mostrare."""
-    return [
-        {
-            "id": entry["id"],
-            "template": _BY_ID[entry["id"]]["template"],
-            "title": entry.get("title", ""),
-            "subtitle": entry.get("subtitle", ""),
-            "cta_label": entry.get("cta_label", ""),
-            "cta_url": entry.get("cta_url", ""),
-            **{name: entry.get(name, "") for name in _BY_ID[entry["id"]]["fields"]},
-        }
-        for entry in _entries()
-        if entry["enabled"]
-    ]
+    return [_block_view(entry) for entry in _entries() if entry["enabled"]]
+
+
+def odf_home_render_plan():
+    """Blocchi attivi con i dati del render già raccolti, nell'ordine configurato.
+
+    Unica interface del render-plan: il template della home itera questa lista,
+    mentre cache (fatti condivisi, conteggio totale) e builder restano interni
+    a questo module.
+    """
+    cache = {}
+    plan = []
+    for entry in _entries():
+        if not entry["enabled"]:
+            continue
+        descriptor = _BY_ID[entry["id"]]
+        block = _block_view(entry)
+        block["data"] = descriptor["builder"](cache, {**descriptor, **entry})
+        plan.append(block)
+    return plan
 
 
 def odf_home_blocks_admin():
@@ -471,17 +484,7 @@ def entries_from_form(enabled_ids, order_values, text_values, current_ids):
         entry["enabled"] = block_id in enabled
         texts = text_values.get(block_id) or {}
         for field, meta in _BY_ID[block_id]["fields"].items():
-            value = texts.get(field)
-            if meta["type"] == "select":
-                # Campo assente (POST parziale): default. Valore presente ma
-                # fuori elenco: lo segnala validate_entries, non lo salviamo.
-                entry[field] = (
-                    meta["default"]
-                    if value is None
-                    else (value.strip() if isinstance(value, str) else "")
-                )
-            else:
-                entry[field] = value.strip() if isinstance(value, str) else ""
+            entry[field] = _clean_form_value(meta, texts.get(field))
         rows.append((order, position.get(block_id, len(current)), block_id, entry))
     rows.sort()
     return [row[3] for row in rows]
@@ -499,6 +502,7 @@ def odf_themes_subtitle(subtitle, count):
 # derivato da questi mapping.
 HELPERS = {
     "odf_home_blocks": odf_home_blocks,
+    "odf_home_render_plan": odf_home_render_plan,
     "odf_themes_subtitle": odf_themes_subtitle,
 }
 

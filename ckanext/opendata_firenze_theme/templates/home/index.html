@@ -9,11 +9,9 @@
   {% endfor %}
 
   {# Ordine e blocchi attivi sono configurabili da /ckan-admin/homepage.
-     I dati arrivano tutti da `odf_home_sections`: i blocchi sono renderer. #}
-  {% set blocks = h.odf_home_blocks() %}
-  {% set sections = h.odf_home_sections(blocks) %}
-  {% for block in blocks %}
-  {% set block_data = sections[block.id] %}
+     I dati arrivano dal render-plan di `home_blocks`: i blocchi sono renderer. #}
+  {% for block in h.odf_home_render_plan() %}
+  {% set block_data = block.data %}
   {% include block.template %}
   {% endfor %}
 </main>

@@ -33,11 +33,14 @@ scrittura degli extras duplicata fra mapping, separatore e agenti.
    limitano a renderizzare il modello. Restano invariati helper pubblici,
    precedenza revisioni > serie e la scelta DP07: **per ora le annualità sono
    gestite come serie**.
-4. **Card "I più consultati"** (`helpers/catalog.py`): `odf_consultati_card_model`
-   / `odf_consultati_card_models` producono tutti i valori già risolti (tema,
-   aggiornamento, frequenza, visualizzazioni, Geodati, separatori della riga
-   meta). `home_blocks._most_viewed` costruisce i modelli e non muta più i
-   package di fallback; `consultati_card(card)` riceve solo il modello.
+4. **Card "I più consultati"** (`helpers/catalog.py` e `helpers/most_viewed.py`):
+   `odf_consultati_card_model` / `odf_consultati_card_models` producono tutti i
+   valori già risolti (tema, aggiornamento, frequenza, visualizzazioni, Geodati,
+   separatori della riga meta). Il module `most_viewed` possiede periodo,
+   sorgente tracking iniettabile, idratazione Solr, fallback e modello blocco
+   `{cards, period_label}`; il conteggio è esplicito e nessun package viene
+   mutato, né in normalizzazione né in fallback. `consultati_card(card)` riceve
+   solo il modello.
 5. **Scrittura degli extras** (`helpers/_common.py`): `extras_lookup` e
    `set_extra` concentrano il confronto case-insensitive e la scrittura che
    preserva forma e ordine (lista o dict). `mapping.update_extras`,

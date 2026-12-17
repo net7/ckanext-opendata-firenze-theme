@@ -66,9 +66,14 @@ scrittura degli extras con confronto case-insensitive e forma (lista o dict)
 preservata. Mapping, separatore e agenti delegano con politiche di creazione
 esplicite (ADR 0019).
 
+**I più consultati** — il blocco della home che mostra i dataset più visti nel
+periodo scelto. Il module `helpers/most_viewed.py` possiede periodo, sorgente
+tracking iniettabile, idratazione Solr, fallback e modello pronto
+`{cards, period_label}`; il conteggio è passato esplicitamente al card model.
 **Blocco della home** — sezione configurabile della homepage (hero, KPI, in
 evidenza, temi, LOD, più consultati, news), con id, ordine, stato, testi e
-builder dei dati nel registro `home_blocks.BLOCKS` (ADR 0008/0010).
+builder dei dati nel registro `home_blocks.BLOCKS`; lo schema dei campi e il
+render-plan (`odf_home_render_plan`) vivono nello stesso module (ADR 0008/0010).
 
 **Ricerca del catalogo** — la policy di ricerca dei dataset: query esatta di
 CKAN e, solo per le viste web, fallback fuzzy. Vive in

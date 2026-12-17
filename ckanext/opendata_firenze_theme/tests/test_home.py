@@ -365,7 +365,7 @@ def test_search_form_submit_text_has_no_conflicting_label(with_plugins, with_req
 def test_period_views_aggregates_page_views_in_window(with_plugins):
     from ckan.tests import factories
 
-    from ckanext.opendata_firenze_theme.helpers import home
+    from ckanext.opendata_firenze_theme.helpers import most_viewed
     from ckanext.tracking.model import TrackingSummary
 
     pkg = factories.Dataset()
@@ -394,7 +394,7 @@ def test_period_views_aggregates_page_views_in_window(with_plugins):
     # il DB di test può contenere righe di run precedenti: valuto solo il
     # pacchetto creato qui, non l'ordine globale.
     def views(period):
-        return dict(home._period_views(period, 100)).get(package_id)
+        return dict(most_viewed.load_views(period, 100)).get(package_id)
 
     assert views("today") == 10
     assert views("week") == 30
@@ -409,7 +409,7 @@ def test_period_views_window_boundaries(with_plugins):
     """Fissa i confini delle finestre: 7 giorni e 365 giorni esclusi."""
     from ckan.tests import factories
 
-    from ckanext.opendata_firenze_theme.helpers import home
+    from ckanext.opendata_firenze_theme.helpers import most_viewed
     from ckanext.tracking.model import TrackingSummary
 
     pkg = factories.Dataset()
@@ -434,7 +434,7 @@ def test_period_views_window_boundaries(with_plugins):
         )
 
     def views(period):
-        return dict(home._period_views(period, 100)).get(package_id)
+        return dict(most_viewed.load_views(period, 100)).get(package_id)
 
     assert views("today") == 5
     assert views("week") == 6  # oggi + 6 giorni fa, non 7
@@ -447,10 +447,10 @@ def test_period_views_rolls_back_on_error(with_plugins):
     from ckan import model
     from sqlalchemy import text
 
-    from ckanext.opendata_firenze_theme.helpers import home
+    from ckanext.opendata_firenze_theme.helpers import most_viewed
 
     with mock.patch.object(model.Session, "query", side_effect=RuntimeError("boom")):
-        assert home._period_views("week", 4) is None
+        assert most_viewed.load_views("week", 4) is None
 
     # se la sessione fosse rimasta abortita questa query fallirebbe
     assert model.Session.execute(text("SELECT 1")).scalar() == 1
@@ -458,7 +458,7 @@ def test_period_views_rolls_back_on_error(with_plugins):
 
 @pytest.mark.ckan_config("ckan.plugins", PLUGIN)
 def test_most_viewed_uses_period_views(with_plugins, with_request_context):
-    from ckanext.opendata_firenze_theme.helpers import home
+    from ckanext.opendata_firenze_theme.helpers import home, most_viewed
 
     calls = []
 
@@ -470,13 +470,14 @@ def test_most_viewed_uses_period_views(with_plugins, with_request_context):
         }
 
     with (
-        mock.patch.object(home, "_period_views", return_value=[("a", 7)]) as period,
+        mock.patch.object(most_viewed, "load_views", return_value=[("a", 7)]) as period,
         mock.patch.object(home._common, "_search", side_effect=fake_search),
     ):
         viewed = home.odf_most_viewed(4, "week")
 
-    assert [pkg["id"] for pkg in viewed] == ["a"]
-    assert viewed[0]["views_period"] == 7
+    assert [pkg["id"] for pkg, _views in viewed] == ["a"]
+    assert viewed[0][1] == 7
+    assert "views_period" not in viewed[0][0]
     # si leggono più candidati del limite per scartare quelli non più in Solr
     period.assert_called_once_with("week", 20)
     assert len(calls) == 1
@@ -485,7 +486,7 @@ def test_most_viewed_uses_period_views(with_plugins, with_request_context):
 
 @pytest.mark.ckan_config("ckan.plugins", PLUGIN)
 def test_most_viewed_skips_packages_missing_from_solr(with_plugins, with_request_context):
-    from ckanext.opendata_firenze_theme.helpers import home
+    from ckanext.opendata_firenze_theme.helpers import home, most_viewed
 
     ranked = [("cancellato", 99), ("a", 7)]
 
@@ -494,29 +495,29 @@ def test_most_viewed_skips_packages_missing_from_solr(with_plugins, with_request
         return {"results": [{"id": "a"}], "count": 1}
 
     with (
-        mock.patch.object(home, "_period_views", return_value=ranked) as period,
+        mock.patch.object(most_viewed, "load_views", return_value=ranked) as period,
         mock.patch.object(home._common, "_search", side_effect=fake_search),
     ):
         viewed = home.odf_most_viewed(1, "year")
 
-    assert [pkg["id"] for pkg in viewed] == ["a"]
-    assert viewed[0]["views_period"] == 7
+    assert [pkg["id"] for pkg, _views in viewed] == ["a"]
+    assert viewed[0][1] == 7
     period.assert_called_once_with("year", 5)
 
 
 @pytest.mark.ckan_config("ckan.plugins", PLUGIN)
 def test_most_viewed_hides_when_period_has_no_views(with_plugins, with_request_context):
-    from ckanext.opendata_firenze_theme.helpers import home
+    from ckanext.opendata_firenze_theme.helpers import home, most_viewed
 
-    with mock.patch.object(home, "_period_views", return_value=[]):
+    with mock.patch.object(most_viewed, "load_views", return_value=[]):
         assert home.odf_most_viewed(4, "today") == []
 
 
 @pytest.mark.ckan_config("ckan.plugins", PLUGIN)
 def test_most_viewed_returns_none_when_tracking_unavailable(with_plugins):
-    from ckanext.opendata_firenze_theme.helpers import home
+    from ckanext.opendata_firenze_theme.helpers import home, most_viewed
 
-    with mock.patch.object(home, "_period_views", return_value=None):
+    with mock.patch.object(most_viewed, "load_views", return_value=None):
         assert home.odf_most_viewed(4, "year") is None
 
 

@@ -15,8 +15,8 @@ from . import (  # noqa: F401
     format,
     home,
     home_blocks,
-    home_sections,
     map,
+    most_viewed,
     navigation,
     resource,
     viewer,
@@ -88,8 +88,12 @@ from .home import (
     odf_themes,
     odf_themes_visible,
 )
-from .home_blocks import entries_from_form, odf_home_blocks, odf_home_blocks_admin
-from .home_sections import odf_home_sections
+from .home_blocks import (
+    entries_from_form,
+    odf_home_blocks,
+    odf_home_blocks_admin,
+    odf_home_render_plan,
+)
 from .map import (
     odf_dataset_map_resource,
     odf_format_is_geo,
@@ -134,7 +138,6 @@ HELPER_MODULES = (
     format,
     home,
     home_blocks,
-    home_sections,
     map,
     navigation,
     resource,
