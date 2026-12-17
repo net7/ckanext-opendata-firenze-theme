@@ -4,9 +4,9 @@
   messaggio e azioni. Nessuna dipendenza da JS.
 
   q        - query di ricerca corrente ('' se assente)
-  filters  - filtri attivi (h.odf_active_filters): chip rimovibili. Presi dai
-             parametri in URL, non dalle faccette (vuote quando non ci sono
-             risultati).
+  filters  - filtri attivi pronti dal catalogo (remove_href incluso): chip
+             rimovibili, presi dai parametri in URL quando le faccette sono
+             vuote.
 #}
 {% from 'snippets/opendata_firenze_theme/icon.html' import icon %}
 {% set has_filters = filters|length > 0 %}
@@ -24,7 +24,7 @@
     <div class="rtt-noresults__filters">
       <span class="rtt-facets__applied-label">{{ _('Filtri attivi:') }}</span>
       {% for f in filters %}
-      <span class="rtt-facets__chip">{{ f.label }}: {{ f.display }}<a class="rtt-facets__remove" href="{{ h.remove_url_param(f.name, f.value) }}" aria-label="{{ _('Rimuovi filtro') }}: {{ f.display }}">{{ icon('close', 16) }}</a></span>
+      <span class="rtt-facets__chip">{{ f.label }}: {{ f.display }}<a class="rtt-facets__remove" href="{{ f.remove_href }}" aria-label="{{ _('Rimuovi filtro') }}: {{ f.display }}">{{ icon('close', 16) }}</a></span>
       {% endfor %}
     </div>
     {% endif %}

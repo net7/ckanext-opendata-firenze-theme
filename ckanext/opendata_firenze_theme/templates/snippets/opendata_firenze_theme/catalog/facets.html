@@ -1,31 +1,12 @@
 {% from 'snippets/opendata_firenze_theme/icon.html' import icon %}
 
-{# Faccette del catalogo dai `search_facets` di CKAN (link GET, nessuna HTMX).
-   Il raggruppamento, la deduplica per etichetta e l'ordine di visualizzazione
-   arrivano da `h.odf_facet_groups()` (helper testabile); qui c'è solo il markup.
-   `h.get_facet_items_dict` aggiunge il flag `active` (dai parametri in URL). #}
-
-{# Criteri come il mockup. "Più scaricati"/"Più visualizzati" usano i campi
-   views_total/views_recent di CKAN: senza tracking attivo restano a 0. #}
-{% set sortings = [
-  (_('Rilevanza'), 'score desc, metadata_modified desc'),
-  (_('Più scaricati'), 'views_total desc'),
-  (_('Più visualizzati'), 'views_recent desc'),
-  (_('Ordine alfabetico'), 'title_string asc'),
-  (_('Data di aggiornamento'), 'metadata_modified desc'),
-] %}
-
-{% set facet_data = h.odf_facet_groups(search_facets or {}) %}
-{% set groups = facet_data.groups %}
-
-{% set current_sort = namespace(label=sortings[0][0]) %}
-{% for label, value in sortings %}
-{% if sort_by_selected == value %}{% set current_sort.label = label %}{% endif %}
-{% endfor %}
+{# Faccette del catalogo da un modello già risolto (`h.odf_catalog_facets` o
+   `h.odf_catalog_view`): gruppi con href pronti, filtri attivi con remove_href,
+   criteri di ordinamento con href. Qui c'è solo il markup. #}
 
 <div class="rtt-facets">
   <div class="rtt-facets__bar" role="group" aria-label="{{ _('Filtri di ricerca') }}">
-    {% for group in groups %}
+    {% for group in facets.groups %}
     <details class="rtt-facet" name="rtt-facets">
       <summary class="rtt-facet__trigger{% if group.selected %} is-active{% endif %}" aria-label="{{ group.label }}">
         <span>{{ group.label }}</span>
@@ -38,8 +19,7 @@
         </div>
         <div class="rtt-facet__items">
           {% for item in group.entries %}
-          {% set href = h.remove_url_param(group.name, item.name) if item.active else h.add_url_param(new_params={group.name: item.name}) %}
-          <a class="rtt-facet__item{% if item.active %} is-active{% endif %}" href="{{ href }}" aria-label="{{ _('Filtra per') }} {{ group.label }}: {{ item.display_name }}">
+          <a class="rtt-facet__item{% if item.active %} is-active{% endif %}" href="{{ item.href }}" aria-label="{{ _('Filtra per') }} {{ group.label }}: {{ item.display_name }}">
             <span class="rtt-facet__box" aria-hidden="true">{% if item.active %}{{ icon('check', 10) }}{% endif %}</span>
             <span class="rtt-facet__label">{{ item.display_name }}</span>
             <span class="rtt-facet__count" aria-hidden="true">{{ item.count }}</span>
@@ -48,7 +28,7 @@
         </div>
         {% if group.selected %}
         <div class="rtt-facet__foot">
-          <a class="rtt-facet__link" href="{{ h.remove_url_param(group.name) }}">{{ _('Azzera') }}</a>
+          <a class="rtt-facet__link" href="{{ group.clear_href }}">{{ _('Azzera') }}</a>
         </div>
         {% endif %}
       </div>
@@ -56,13 +36,13 @@
     {% endfor %}
   </div>
 
-  {% if facet_data.active %}
+  {% if facets.active %}
   <div class="rtt-facets__applied">
     <span class="rtt-facets__applied-label">{{ _('Filtri attivi:') }}</span>
-    {% for item in facet_data.applied %}
-    <span class="rtt-facets__chip">{{ item.label }}: {{ item.display_name }}<a class="rtt-facets__remove" href="{{ h.remove_url_param(item.facet, item.value) }}" aria-label="{{ _('Rimuovi filtro') }}: {{ item.display_name }}">{{ icon('close', 16) }}</a></span>
+    {% for item in facets.applied %}
+    <span class="rtt-facets__chip">{{ item.label }}: {{ item.display_name }}<a class="rtt-facets__remove" href="{{ item.remove_href }}" aria-label="{{ _('Rimuovi filtro') }}: {{ item.display_name }}">{{ icon('close', 16) }}</a></span>
     {% endfor %}
-    <a class="rtt-facets__clear" href="{{ h.url_for('dataset.search', q=q) if q else h.url_for('dataset.search') }}">{{ _('Cancella tutto') }}</a>
+    <a class="rtt-facets__clear" href="{{ facets.clear_href }}">{{ _('Cancella tutto') }}</a>
   </div>
   {% endif %}
 
@@ -70,11 +50,11 @@
     <details class="rtt-sort">
       <summary class="rtt-sort__summary">
         <span class="rtt-sort__label">{{ _('Ordina per') }}</span>
-        <span class="rtt-sort__control">{{ current_sort.label }}{{ icon('chevron-down', 20, 'rtt-sort__chevron') }}</span>
+        <span class="rtt-sort__control">{{ facets.current_sort }}{{ icon('chevron-down', 20, 'rtt-sort__chevron') }}</span>
       </summary>
       <div class="rtt-sort__panel">
-        {% for label, value in sortings %}
-        <a class="rtt-facet__item{% if sort_by_selected == value %} is-active{% endif %}" href="{{ h.add_url_param(new_params={'sort': value}) }}"><span class="rtt-facet__label">{{ label }}</span></a>
+        {% for sorting in facets.sortings %}
+        <a class="rtt-facet__item{% if sorting.active %} is-active{% endif %}" href="{{ sorting.href }}"><span class="rtt-facet__label">{{ sorting.label }}</span></a>
         {% endfor %}
       </div>
     </details>

@@ -25,24 +25,17 @@
       {% snippet 'snippets/opendata_firenze_theme/search_form.html', id='catalogo-search', size='md', aria_label=_('Cerca nel catalogo'), placeholder=_("Cerca dataset, es. «qualità dell'aria»") %}
     </div>
 
-    {% snippet 'snippets/opendata_firenze_theme/catalog/facets.html', search_facets=search_facets, q=q, sort_by_selected=sort_by_selected %}
+    {% set catalog = h.odf_catalog_view(page.items, search_facets, q=q, sort_by_selected=sort_by_selected) %}
+    {% snippet 'snippets/opendata_firenze_theme/catalog/facets.html', facets=catalog.facets %}
 
     {% if page.items %}
     <h2 class="rtt-visually-hidden">{{ _('Risultati della ricerca') }}</h2>
-    {#- Conteggio per serie dal facet `odf_series`: senza filtri attivi è il
-        totale della serie, come nel mockup ("Serie · N dataset"). #}
-    {% set series_counts = {} %}
-    {% for item in (search_facets or {}).get('odf_series', {}).get('items', []) %}
-      {% set _ = series_counts.update({item.name: item.count}) %}
-    {% endfor %}
-    {% set facts_map = h.odf_dataset_views(page.items) %}
     <div class="rtt-grid rtt-grid--2 rtt-catalog__results">
-      {% for pkg in page.items %}{{ dataset_card(pkg, show_realtime=True, show_serie=True, series_counts=series_counts, facts=facts_map.get(pkg.id), active_formats=request.args.getlist('res_format'), show_format_overflow=True) }}{% endfor %}
+      {% for card in catalog.cards %}{{ dataset_card(card) }}{% endfor %}
     </div>
     <div class="rtt-catalog__pager">{{ pager(page) }}</div>
     {% else %}
-    {% set active_filters = h.odf_active_filters() %}
-    {% snippet 'snippets/opendata_firenze_theme/catalog/no-results.html', q=q, filters=active_filters %}
+    {% snippet 'snippets/opendata_firenze_theme/catalog/no-results.html', q=q, filters=catalog.active_filters %}
     {% endif %}
   </div>
 </main>

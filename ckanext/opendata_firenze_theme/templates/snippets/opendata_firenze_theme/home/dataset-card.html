@@ -6,66 +6,44 @@
     classe della variante. Il contenuto (overline, titolo, meta, data) arriva
     dal chiamante con `{% call %}`. Prima `dataset_card` e `consultati_card`
     ricopiavano questa struttura. #}
-{% macro card_shell(pkg, variant, title_id) -%}
+{% macro card_shell(href, variant, title_id) -%}
 <div class="rtt-dcard-wrap">
-  <a class="rtt-dcard{% if variant == 'compact' %} rtt-dcard--compact{% elif variant == 'consultati' %} rtt-dcard--consultati{% endif %}" href="{{ h.url_for('dataset.read', id=pkg.name) }}" aria-labelledby="{{ title_id }}">
+  <a class="rtt-dcard{% if variant == 'compact' %} rtt-dcard--compact{% elif variant == 'consultati' %} rtt-dcard--consultati{% endif %}" href="{{ href }}" aria-labelledby="{{ title_id }}">
     <span class="rtt-dcard__arrow" aria-hidden="true">{{ icon('arrow-right', 16) }}</span>
     {{ caller() }}
   </a>
 </div>
 {%- endmacro %}
 
-{# Card di un dataset (da package_search): tema, titolo, chip dei formati e (se
-   non `compact`) descrizione e data di ultimo aggiornamento. Come la Card del
-   mockup è un `<a>`: tutta la superficie è cliccabile. Nel risultato di ricerca
-   il tema non e' un campo diretto (sta negli extras: vedi h.odf_package_theme) e
-   i formati arrivano dalle risorse (o da `res_format` nei risultati di ricerca).
-   `show_hvd` aggiunge il chip "High Value Dataset" (usato nelle card "In
-   evidenza", come nel mockup). `active_formats` porta in testa i formati del
-   filtro; `show_format_overflow` aggiunge il chip `+N` (usato nel catalogo). #}
-{% macro dataset_card(pkg, compact=False, show_hvd=False, show_realtime=False, show_serie=False, date_field='metadata_modified', date_prefix=None, series_counts=None, facts=None, active_formats=None, show_format_overflow=False) %}
-{%- set title_id = 'dcard-title-' ~ (pkg.id or pkg.name or 'dataset') -%}
-{#- Un solo calcolo dei fatti: il chiamante può passarli già pronti
-    (`h.odf_dataset_views`), altrimenti la card li calcola una volta. #}
-{%- set facts = facts or h.odf_dataset_facts(pkg) -%}
-{%- set tema = facts.theme -%}
-{%- set is_hvd = facts.is_hvd -%}
-{%- set is_rt = show_realtime and facts.is_realtime -%}
-{%- set date_prefix = date_prefix if date_prefix is not none else _('Ultimo aggiornamento:') -%}
-{#- Il prototipo mostra il badge "Serie · N dataset" accanto al tema; il numero
-    arriva dal facet `odf_series` della pagina corrente (`series_counts`), quindi
-    senza filtri attivi coincide col totale della serie. #}
-{%- set serie_name = facts.series -%}
-{%- set is_serie = serie_name -%}
-{%- set serie_n = (series_counts or {}).get(serie_name, 0) if serie_name else 0 -%}
-{%- set is_lod = facts.is_lod -%}
-{#- Formati deduplicati (case-insensitive) dallo stesso helper della scheda:
-    i filtri attivi vanno in testa, così il badge filtrato non viene tagliato. #}
-{%- set card_formats = h.odf_card_formats(facts.formats, active_formats) -%}
-{% call card_shell(pkg, 'compact' if compact else 'default', title_id) %}
-    {% if tema or is_rt or (show_serie and is_serie) %}<div class="rtt-dcard__overline">{% if tema %}{{ tema_overline(tema) }}{% endif %}{% if is_rt %}<span class="rtt-live rtt-live--plain"><span class="rtt-live__dot" aria-hidden="true"></span>{{ _('in tempo reale') }}</span>{% endif %}{% if show_serie and is_serie %}{{ status_chip(_('Serie · {num} dataset').format(num=serie_n) if serie_n else _('Serie'), 'serie', 'rectangle-stack') }}{% endif %}</div>{% endif %}
-    <h3 class="rtt-dcard__title" id="{{ title_id }}">{{ pkg.title or pkg.name }}</h3>
-    {% if not compact and pkg.notes %}<p class="rtt-dcard__desc">{{ pkg.notes|striptags|truncate(160) }}</p>{% endif %}
-    {% if is_hvd or is_lod or card_formats.visible %}
+{# Card di un dataset: riceve il modello già risolto da `h.odf_card_model` /
+   `h.odf_card_models` (o da `h.odf_catalog_view`), con tema, titolo, chip dei
+   formati (priorità ai filtri attivi e overflow `+N`), badge e data già
+   calcolati. Come la Card del mockup è un `<a>`: tutta la superficie è
+   cliccabile. #}
+{% macro dataset_card(card) %}
+{#- La card riceve un modello già risolto da `h.odf_card_model` /
+    `h.odf_card_models` (o da `h.odf_catalog_view`): qui niente formati,
+    filtri attivi, fatti o package. #}
+{% call card_shell(card.href, card.variant, card.title_id) %}
+    {% if card.theme or card.is_rt or card.serie_badge %}<div class="rtt-dcard__overline">{% if card.theme %}{{ tema_overline(card.theme) }}{% endif %}{% if card.is_rt %}<span class="rtt-live rtt-live--plain"><span class="rtt-live__dot" aria-hidden="true"></span>{{ _('in tempo reale') }}</span>{% endif %}{% if card.serie_badge %}{{ status_chip(_('Serie · {num} dataset').format(num=card.serie_n) if card.serie_n else _('Serie'), 'serie', 'rectangle-stack') }}{% endif %}</div>{% endif %}
+    <h3 class="rtt-dcard__title" id="{{ card.title_id }}">{{ card.title }}</h3>
+    {% if card.show_desc %}<p class="rtt-dcard__desc">{{ card.notes|striptags|truncate(160) }}</p>{% endif %}
+    {% if card.has_meta %}
     <div class="rtt-dcard__meta">
-      {% if show_hvd and is_hvd %}{{ status_chip(_('HVD'), 'hvd') }}{% endif %}
-      {% if is_lod %}{{ status_chip(_('LOD'), 'lod') }}{% endif %}
-      {% for f in card_formats.visible %}{{ format_chip(f, 'geo' if h.odf_format_is_geo(f) else 'neutral') }}{% endfor %}
-      {% if show_format_overflow and card_formats.hidden %}
-      <span class="rtt-format-chip rtt-format-chip--more" title="{{ _('Altri formati:') }} {{ card_formats.hidden|join(', ') }}">+{{ card_formats.hidden|length }}<span class="rtt-visually-hidden"> — {{ _('Altri formati:') }} {{ card_formats.hidden|join(', ') }}</span></span>
+      {% if card.show_hvd_chip %}{{ status_chip(_('HVD'), 'hvd') }}{% endif %}
+      {% if card.is_lod %}{{ status_chip(_('LOD'), 'lod') }}{% endif %}
+      {% for f in card.formats %}{{ format_chip(f.label, f.tone) }}{% endfor %}
+      {% if card.overflow %}
+      <span class="rtt-format-chip rtt-format-chip--more" title="{{ _('Altri formati:') }} {{ card.overflow_text }}">+{{ card.overflow_n }}<span class="rtt-visually-hidden"> — {{ _('Altri formati:') }} {{ card.overflow_text }}</span></span>
       {% endif %}
     </div>
     {% endif %}
-    {% if not compact and (pkg.get(date_field) or pkg.metadata_modified) %}
-    <span class="rtt-dcard__date">{{ date_prefix }} {{ h.render_datetime(pkg.get(date_field) or pkg.metadata_modified, date_format='%d/%m/%Y') }}</span>
+    {% if card.show_date %}
+    <span class="rtt-dcard__date">{{ card.date_prefix }} {{ h.render_datetime(card.date_value, date_format='%d/%m/%Y') }}</span>
     {% endif %}
 {% endcall %}
 {% endmacro %}
 
-{# Card "I più consultati" (mockup): tema (+ chip "in tempo reale"), titolo e una
-   riga di meta con data di aggiornamento, frequenza, visualizzazioni e chip
-   "Geodati" per i dataset con contenuto geografico. Senza tracking (views a zero
-   o assenti) la sezione visualizzazioni sparisce e resta solo ciò che c'è. #}
 {% macro consultati_card(pkg, facts=None) %}
 {%- set title_id = 'consultati-title-' ~ (pkg.id or pkg.name or 'dataset') -%}
 {%- set facts = facts or h.odf_dataset_facts(pkg) -%}
@@ -81,7 +59,7 @@
 {%- set geo = facts.is_geo -%}
 {%- set is_rt = facts.is_realtime -%}
 {%- set updated = _('Aggiornato pochi minuti fa') if is_rt else (_('Aggiornato il {date}').format(date=h.render_datetime(pkg.metadata_modified, date_format='%d/%m/%Y')) if pkg.metadata_modified else '') -%}
-{% call card_shell(pkg, 'consultati', title_id) %}
+{% call card_shell(h.url_for('dataset.read', id=pkg.name), 'consultati', title_id) %}
     {% if tema %}
     <div class="rtt-dcard__overline">
       {{ tema_overline(tema) }}

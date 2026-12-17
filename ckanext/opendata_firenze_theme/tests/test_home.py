@@ -520,11 +520,11 @@ def test_dataset_card_prioritizes_active_format_and_shows_overflow(app):
     }
     src = (
         "{% from 'snippets/opendata_firenze_theme/home/dataset-card.html' import dataset_card %}"
-        "{{ dataset_card(pkg, facts=facts, active_formats=['CSV'], show_format_overflow=True) }}"
+        "{{ dataset_card(h.odf_card_model(pkg, facts=facts, active_formats=['CSV'], show_format_overflow=True)) }}"
     )
     src_home = (
         "{% from 'snippets/opendata_firenze_theme/home/dataset-card.html' import dataset_card %}"
-        "{{ dataset_card(pkg, facts=facts) }}"
+        "{{ dataset_card(h.odf_card_model(pkg, facts=facts)) }}"
     )
     with app.flask_app.test_request_context("/dataset?res_format=CSV"):
         html = render_template_string(src, pkg=pkg, facts=facts)

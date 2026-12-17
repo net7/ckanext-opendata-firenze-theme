@@ -39,9 +39,9 @@
       {% if group.note %}<p class="rtt-body-sm">{{ group.note }}</p>{% endif %}
 
       {% if group.kind == 'dataset' %}
-      {% set facts_map = h.odf_dataset_views(group.entries) %}
+      {% set cards = h.odf_card_models(group.entries) %}
       <div class="rtt-grid rtt-grid--2">
-        {% for pkg in group.entries %}{{ dataset_card(pkg, facts=facts_map.get(pkg.id)) }}{% endfor %}
+        {% for card in cards %}{{ dataset_card(card) }}{% endfor %}
       </div>
       {% elif group.kind == 'news' %}
       {% snippet 'snippets/opendata_firenze_theme/home/news.html', news=group.entries %}

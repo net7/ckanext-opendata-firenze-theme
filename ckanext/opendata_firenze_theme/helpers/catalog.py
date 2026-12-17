@@ -3,6 +3,7 @@
 import json
 
 import ckan.lib.helpers as ckan_h
+import ckan.plugins.toolkit as toolkit
 
 from . import _common, query
 from .constants import THEME_CODES, THEME_REGISTRY, THEMES
@@ -77,6 +78,17 @@ def _theme_from_aggregate(raw):
         code = raw[0].get("theme")
         return code if code in THEME_CODES else None
     return None
+
+
+# Etichette dei criteri di ordinamento (msgid traducibili al momento della
+# chiamata, non a import-time: il module si importa anche senza request).
+SORT_OPTIONS = (
+    ("Rilevanza", "score desc, metadata_modified desc"),
+    ("Più scaricati", "views_total desc"),
+    ("Più visualizzati", "views_recent desc"),
+    ("Ordine alfabetico", "title_string asc"),
+    ("Data di aggiornamento", "metadata_modified desc"),
+)
 
 
 def odf_active_filters():
@@ -175,6 +187,178 @@ def odf_facet_groups(facets):
     return {"groups": groups, "applied": applied, "active": active}
 
 
+def odf_catalog_facets(search_facets, q=None, sort_by_selected=None):
+    """Modello pronto per il pannello faccette del catalogo.
+
+    Completa `odf_facet_groups` con gli href già risolti (toggle voce, azzera
+    faccetta, rimozione chip, sort, cancella tutto), così il template non
+    costruisce URL né conosce i parametri della richiesta.
+    """
+    facet_data = odf_facet_groups(search_facets or {})
+    groups = []
+    for group in facet_data["groups"]:
+        entries = []
+        for item in group["entries"]:
+            entry = dict(item)
+            entry["href"] = (
+                ckan_h.remove_url_param(group["name"], item["name"])
+                if item.get("active")
+                else ckan_h.add_url_param(new_params={group["name"]: item["name"]})
+            )
+            entries.append(entry)
+        groups.append(
+            {
+                **group,
+                "entries": entries,
+                "clear_href": ckan_h.remove_url_param(group["name"]),
+            }
+        )
+    applied = []
+    for item in facet_data["applied"]:
+        chip = dict(item)
+        chip["remove_href"] = ckan_h.remove_url_param(item["facet"], item["value"])
+        applied.append(chip)
+    sortings = []
+    current_sort = toolkit._(SORT_OPTIONS[0][0])
+    for label, value in SORT_OPTIONS:
+        translated = toolkit._(label)
+        if sort_by_selected == value:
+            current_sort = translated
+        sortings.append(
+            {
+                "label": translated,
+                "value": value,
+                "active": sort_by_selected == value,
+                "href": ckan_h.add_url_param(new_params={"sort": value}),
+            }
+        )
+    clear_href = ckan_h.url_for("dataset.search", q=q) if q else ckan_h.url_for("dataset.search")
+    return {
+        "groups": groups,
+        "applied": applied,
+        "active": facet_data["active"],
+        "clear_href": clear_href,
+        "sortings": sortings,
+        "current_sort": current_sort,
+    }
+
+
+def odf_card_model(
+    pkg,
+    compact=False,
+    show_hvd=False,
+    show_realtime=False,
+    show_serie=False,
+    date_field="metadata_modified",
+    date_prefix=None,
+    series_counts=None,
+    facts=None,
+    active_formats=None,
+    show_format_overflow=False,
+):
+    """Modello pronto di una card dataset (un solo posto per le regole dei chip).
+
+    Il template `dataset-card.html` riceve questo dict e rende soltanto:
+    formati visibili/nascosti (`+N`), tono geo, badge serie, data e link sono
+    già risolti qui. `facts` può arrivare dal chiamante per evitare ricalcoli.
+    """
+    from . import dataset as dataset_helpers
+    from .map import odf_format_is_geo
+
+    pkg = pkg or {}
+    if facts is None:
+        facts = dataset_helpers.odf_dataset_facts(pkg)
+    card_formats = dataset_helpers.odf_card_formats(facts.get("formats") or [], active_formats)
+    visible = [
+        {"label": fmt, "tone": "geo" if odf_format_is_geo(fmt) else "neutral"}
+        for fmt in card_formats["visible"]
+    ]
+    hidden = card_formats["hidden"] if show_format_overflow else []
+    series = facts.get("series") or ""
+    serie_n = (series_counts or {}).get(series, 0) if series else 0
+    date_value = pkg.get(date_field) or pkg.get("metadata_modified")
+    return {
+        "name": pkg.get("name"),
+        "title": pkg.get("title") or pkg.get("name") or "",
+        "href": ckan_h.url_for("dataset.read", id=pkg.get("name")),
+        "title_id": "dcard-title-" + str(pkg.get("id") or pkg.get("name") or "dataset"),
+        "variant": "compact" if compact else "default",
+        "compact": bool(compact),
+        "theme": facts.get("theme"),
+        "is_hvd": bool(facts.get("is_hvd")),
+        "is_lod": bool(facts.get("is_lod")),
+        "is_rt": bool(show_realtime and facts.get("is_realtime")),
+        "serie_badge": bool(show_serie and series),
+        "serie_n": serie_n,
+        "notes": pkg.get("notes"),
+        "show_desc": (not compact) and bool(pkg.get("notes")),
+        "formats": visible,
+        "overflow": hidden,
+        "overflow_n": len(hidden),
+        "overflow_text": ", ".join(hidden),
+        "has_meta": bool(facts.get("is_hvd") or facts.get("is_lod") or visible),
+        "show_hvd_chip": bool(show_hvd and facts.get("is_hvd")),
+        "show_date": (not compact) and bool(date_value),
+        "date_value": date_value,
+        "date_prefix": (
+            date_prefix if date_prefix is not None else toolkit._("Ultimo aggiornamento:")
+        ),
+    }
+
+
+def odf_card_models(pkgs, facts_map=None, **options):
+    """Modelli card per una lista di dataset (catalogo, home, annuario, ricerca)."""
+    from . import dataset as dataset_helpers
+
+    items = list(pkgs or [])
+    if facts_map is None:
+        facts_map = dataset_helpers.odf_dataset_views(items)
+    cards = []
+    for pkg in items:
+        facts = facts_map.get(pkg.get("id")) if isinstance(facts_map, dict) else None
+        cards.append(odf_card_model(pkg, facts=facts, **options))
+    return cards
+
+
+def odf_catalog_view(items, search_facets, q=None, sort_by_selected=None):
+    """Modello completo della pagina catalogo: faccette, card e filtri attivi.
+
+    Unico punto che legge `request.args` per il catalogo (`res_format` attivo
+    e filtri rimovibili); i template ricevono valori già pronti.
+    """
+    from flask import has_request_context, request
+
+    from . import dataset as dataset_helpers
+
+    active_formats = request.args.getlist(query.RES_FORMAT) if has_request_context() else []
+    series_counts = {}
+    for item in (search_facets or {}).get(query.SERIES, {}).get("items", []) or []:
+        series_counts[item.get("name")] = item.get("count", 0)
+    facts_map = dataset_helpers.odf_dataset_views(items or [])
+    cards = odf_card_models(
+        items or [],
+        facts_map=facts_map,
+        show_realtime=True,
+        show_serie=True,
+        series_counts=series_counts,
+        active_formats=active_formats,
+        show_format_overflow=True,
+    )
+    active_filters = []
+    if has_request_context():
+        for item in odf_active_filters():
+            chip = dict(item)
+            chip["remove_href"] = ckan_h.remove_url_param(item["name"], item["value"])
+            active_filters.append(chip)
+    return {
+        "facets": odf_catalog_facets(search_facets, q=q, sort_by_selected=sort_by_selected),
+        "cards": cards,
+        "active_filters": active_filters,
+        "series_counts": series_counts,
+        "active_formats": active_formats,
+    }
+
+
 # Nomi esposti ai template (`h.<nome>`); il registro in __init__ è
 # derivato da questi mapping.
 HELPERS = {
@@ -182,4 +366,8 @@ HELPERS = {
     "odf_theme_meta": odf_theme_meta,
     "odf_active_filters": odf_active_filters,
     "odf_facet_groups": odf_facet_groups,
+    "odf_catalog_facets": odf_catalog_facets,
+    "odf_catalog_view": odf_catalog_view,
+    "odf_card_model": odf_card_model,
+    "odf_card_models": odf_card_models,
 }

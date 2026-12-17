@@ -167,9 +167,12 @@ def test_catalog_facets_active_and_sort(with_plugins, app):
             ],
         }
     }
+    from ckanext.opendata_firenze_theme import helpers
+
     src = "{% include 'snippets/opendata_firenze_theme/catalog/facets.html' %}"
     with app.flask_app.test_request_context("/dataset?res_format=CSV"):
-        html = render_template_string(src, search_facets=facets, q="", sort_by_selected="")
+        model = helpers.odf_catalog_facets(facets, q="", sort_by_selected="")
+        html = render_template_string(src, facets=model)
     assert "Formato dei file" in html
     assert "rtt-facets__chip" in html
     assert "rtt-facets__clear" in html
@@ -236,9 +239,12 @@ def test_catalog_format_facet_renders_all_values(with_plugins, app):
             ],
         }
     }
+    from ckanext.opendata_firenze_theme import helpers
+
     src = "{% include 'snippets/opendata_firenze_theme/catalog/facets.html' %}"
     with app.flask_app.test_request_context("/dataset"):
-        html = render_template_string(src, search_facets=facets, q="", sort_by_selected="")
+        model = helpers.odf_catalog_facets(facets, q="", sort_by_selected="")
+        html = render_template_string(src, facets=model)
     assert "Formato dei file" in html
     assert ">RDF<" in html
 
@@ -253,9 +259,12 @@ def test_catalog_facets_dedupe_labels(with_plugins, app):
         "theme": {"title": "theme", "items": items},
         "dcat_theme": {"title": "dcat_theme", "items": items},
     }
+    from ckanext.opendata_firenze_theme import helpers
+
     src = "{% include 'snippets/opendata_firenze_theme/catalog/facets.html' %}"
     with app.flask_app.test_request_context("/dataset"):
-        html = render_template_string(src, search_facets=facets, q="", sort_by_selected="")
+        model = helpers.odf_catalog_facets(facets, q="", sort_by_selected="")
+        html = render_template_string(src, facets=model)
     assert html.count("rtt-facet__trigger") == 1
 
 
@@ -282,9 +291,15 @@ def test_catalog_facets_without_tutti_and_single_open(with_plugins, app):
             ],
         }
     }
+    from ckanext.opendata_firenze_theme import helpers
+
     with app.flask_app.test_request_context("/dataset"):
-        html_two = render_template_string(src, search_facets=two, q="", sort_by_selected="")
-        html_one = render_template_string(src, search_facets=one, q="", sort_by_selected="")
+        html_two = render_template_string(
+            src, facets=helpers.odf_catalog_facets(two, q="", sort_by_selected="")
+        )
+        html_one = render_template_string(
+            src, facets=helpers.odf_catalog_facets(one, q="", sort_by_selected="")
+        )
     for html in (html_two, html_one):
         head = re.search(r'<div class="rtt-facet__head">(.*?)</div>', html, re.S)
         assert head, "intestazione della faccetta mancante"
@@ -436,9 +451,12 @@ def test_catalog_hidden_facet_active_renders_chip(with_plugins, app):
             "items": [{"name": "S1", "display_name": "S1", "count": 2}],
         }
     }
+    from ckanext.opendata_firenze_theme import helpers
+
     src = "{% include 'snippets/opendata_firenze_theme/catalog/facets.html' %}"
     with app.flask_app.test_request_context("/dataset?odf_series=S1"):
-        html = render_template_string(src, search_facets=facets, q="", sort_by_selected="")
+        model = helpers.odf_catalog_facets(facets, q="", sort_by_selected="")
+        html = render_template_string(src, facets=model)
     assert "Serie: S1" in html
     assert "rtt-facets__chip" in html
     assert "rtt-facets__clear" in html
@@ -538,3 +556,57 @@ def test_catalog_breadcrumb_is_not_duplicated(app):
     nav = body[start : body.index("</nav>", start)]
     assert nav.count("Catalogo") == 1
     assert "rtt-breadcrumbs__current" in nav
+
+
+@pytest.mark.ckan_config("ckan.plugins", PLUGIN)
+def test_catalog_view_resolves_cards_facets_and_urls(with_plugins, app):
+    """Il modello del catalogo risolve card, faccette e href senza template."""
+    from ckanext.opendata_firenze_theme import helpers
+
+    pkg = {
+        "id": "p1",
+        "name": "dataset-prova",
+        "title": "Dataset di prova",
+        "resources": [
+            {"format": fmt, "url": f"http://example.com/{fmt.lower()}"}
+            for fmt in ("WMS", "SHP", "GeoJSON", "GML", "CSV")
+        ],
+        "extras": [{"key": "serie", "value": "S1"}],
+    }
+    facets = {
+        "res_format": {
+            "title": "res_format",
+            "items": [
+                {"name": "CSV", "display_name": "CSV", "count": 3},
+                {"name": "SHP", "display_name": "SHP", "count": 1},
+            ],
+        },
+        "odf_series": {
+            "title": "odf_series",
+            "items": [{"name": "S1", "display_name": "S1", "count": 2}],
+        },
+    }
+    with app.flask_app.test_request_context("/dataset?res_format=CSV"):
+        view = helpers.odf_catalog_view([pkg], facets, q="", sort_by_selected="title_string asc")
+    assert view["active_formats"] == ["CSV"]
+    card = view["cards"][0]
+    assert card["name"] == "dataset-prova"
+    assert [f["label"] for f in card["formats"]] == ["CSV", "WMS", "SHP"]
+    assert card["overflow"] == ["GeoJSON", "GML"]
+    assert card["overflow_n"] == 2
+    assert card["serie_badge"] is True and card["serie_n"] == 2
+    assert card["href"].endswith("/dataset/dataset-prova")
+
+    facets_model = view["facets"]
+    group = facets_model["groups"][0]
+    csv = [item for item in group["entries"] if item["name"] == "CSV"][0]
+    assert csv["active"] is True
+    assert "res_format=CSV" not in csv["href"]
+    shp = [item for item in group["entries"] if item["name"] == "SHP"][0]
+    assert "res_format=SHP" in shp["href"]
+    assert any(chip["facet"] == "res_format" for chip in facets_model["applied"])
+    assert all("remove_href" in chip for chip in facets_model["applied"])
+    assert facets_model["current_sort"] == "Ordine alfabetico"
+    assert all(sorting["href"] for sorting in facets_model["sortings"])
+    # Anche il ramo "nessun risultato" riceve i filtri con il link di rimozione.
+    assert all(chip["remove_href"] for chip in view["active_filters"])

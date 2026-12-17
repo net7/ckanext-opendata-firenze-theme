@@ -471,7 +471,7 @@ def test_dataset_card_accessibility_name(with_plugins, with_request_context):
     pkg = {"name": "x", "title": "Dataset di prova"}
     html = _render(
         "{% from 'snippets/opendata_firenze_theme/home/dataset-card.html'"
-        " import dataset_card %}{{ dataset_card(pkg) }}",
+        " import dataset_card %}{{ dataset_card(h.odf_card_model(pkg)) }}",
         pkg=pkg,
     )
     assert 'aria-labelledby="dcard-title-x"' in html
@@ -490,7 +490,7 @@ def test_dataset_card_series_badge_has_stack_icon(with_plugins, with_request_con
     html = _render(
         "{% from 'snippets/opendata_firenze_theme/home/dataset-card.html'"
         " import dataset_card %}"
-        "{{ dataset_card(pkg, show_serie=True, series_counts={'Open SDIAF': 2}) }}",
+        "{{ dataset_card(h.odf_card_model(pkg, show_serie=True, series_counts={'Open SDIAF': 2})) }}",
         pkg=pkg,
     )
     assert "Serie · 2 dataset" in html
