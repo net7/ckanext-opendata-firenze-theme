@@ -91,34 +91,48 @@ SORT_OPTIONS = (
 )
 
 
+def _filter_display(name, value, fallback=None):
+    """Valore leggibile di un filtro, con la stessa regola in ogni percorso."""
+    raw = fallback if fallback is not None else value
+    if name == query.FEATURES:
+        return query.feature_labels().get(value, raw)
+    if name == "frequency":
+        return odf_frequency_label(value) or raw
+    if name in (query.THEME_ALT, query.THEME):
+        meta = odf_theme_meta(value)
+        if meta:
+            return meta["label"]
+        return dict(THEMES).get(value, raw)
+    return raw
+
+
+def _filter_chip(name, value, label_default=None, display=None):
+    """Chip di filtro attivo: un'unica forma per faccette e stato vuoto."""
+    return {
+        "name": name,
+        "label": query.facet_label(name, label_default if label_default is not None else name),
+        "value": value,
+        "display": _filter_display(name, value, display),
+    }
+
+
 def odf_active_filters():
     """Filtri attivi letti dai parametri in URL (chip del "nessun risultato").
 
     Non usa `search_facets`: quando una ricerca non ha risultati le faccette sono
     vuote, quindi i filtri attivi (e rimovibili) vanno presi dai parametri.
-    Ritorna una lista di `{'name', 'label', 'value', 'display'}`.
+    Ritorna una lista di `{'name', 'label', 'value', 'display', 'remove_href'}`.
     """
     from flask import request
 
-    themes = dict(THEMES)
-    feature_labels = query.feature_labels()
     skip = {"q", "sort", "page"}
     chips = []
     for name, value in request.args.items(multi=True):
         if name in skip:
             continue
-        if name == query.FEATURES:
-            display = feature_labels.get(value, value)
-        else:
-            display = themes.get(value, value) if name in (query.THEME_ALT, query.THEME) else value
-        chips.append(
-            {
-                "name": name,
-                "label": query.facet_label(name, name),
-                "value": value,
-                "display": display,
-            }
-        )
+        chip = _filter_chip(name, value)
+        chip["remove_href"] = ckan_h.remove_url_param(name, value)
+        chips.append(chip)
     return chips
 
 
@@ -154,25 +168,14 @@ def odf_facet_groups(facets):
         if not items:
             continue
         label = query.facet_label(name, facets[name]["title"])
-        if name == query.FEATURES:
-            feature_labels = query.feature_labels()
-            for item in items:
-                item["display_name"] = feature_labels.get(item["name"], item["display_name"])
-        elif name == "frequency":
-            for item in items:
-                item["display_name"] = odf_frequency_label(item["name"])
+        for item in items:
+            item["display_name"] = _filter_display(name, item["name"], item.get("display_name"))
         selected = [item for item in items if item.get("active")]
         active = active or bool(selected)
         # I chip dei filtri attivi comprendono anche le faccette nascoste dalla
         # barra (es. "Serie"): il filtro resta visibile e rimovibile.
         applied.extend(
-            {
-                "facet": name,
-                "label": label,
-                "value": item["name"],
-                "display_name": item["display_name"],
-            }
-            for item in selected
+            _filter_chip(name, item["name"], label, item["display_name"]) for item in selected
         )
         if query.hidden_facet(name):
             continue
@@ -216,7 +219,7 @@ def odf_catalog_facets(search_facets, q=None, sort_by_selected=None):
     applied = []
     for item in facet_data["applied"]:
         chip = dict(item)
-        chip["remove_href"] = ckan_h.remove_url_param(item["facet"], item["value"])
+        chip["remove_href"] = ckan_h.remove_url_param(item["name"], item["value"])
         applied.append(chip)
     sortings = []
     current_sort = toolkit._(SORT_OPTIONS[0][0])
@@ -418,12 +421,7 @@ def odf_catalog_view(items, search_facets, q=None, sort_by_selected=None):
         active_formats=active_formats,
         show_format_overflow=True,
     )
-    active_filters = []
-    if has_request_context():
-        for item in odf_active_filters():
-            chip = dict(item)
-            chip["remove_href"] = ckan_h.remove_url_param(item["name"], item["value"])
-            active_filters.append(chip)
+    active_filters = odf_active_filters() if has_request_context() else []
     return {
         "facets": odf_catalog_facets(search_facets, q=q, sort_by_selected=sort_by_selected),
         "cards": cards,

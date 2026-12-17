@@ -82,6 +82,23 @@ def test_catalog_no_results(app):
 
 
 @pytest.mark.ckan_config("ckan.plugins", PLUGIN)
+def test_active_filters_resolve_labels_without_facets(with_plugins, app):
+    """Anche senza faccette i chip attivi risolvono frequency, feature e tema."""
+    from ckanext.opendata_firenze_theme import helpers
+
+    with app.flask_app.test_request_context(
+        "/dataset?frequency=MONTHLY&dcat_theme=TRAN&odf_features=geo"
+    ):
+        chips = helpers.odf_active_filters()
+    by_name = {chip["name"]: chip for chip in chips}
+    assert by_name["frequency"]["label"] == "Aggiornamento"
+    assert by_name["frequency"]["display"] == "mensile"
+    assert by_name["dcat_theme"]["display"] == "Trasporti"
+    assert by_name["odf_features"]["display"] == "Geodati"
+    assert all(chip["remove_href"] for chip in chips)
+
+
+@pytest.mark.ckan_config("ckan.plugins", PLUGIN)
 @pytest.mark.usefixtures("with_plugins")
 def test_catalog_no_results_shows_active_filters(app):
     """Con filtri attivi e zero risultati compaiono i chip dei filtri rimovibili."""
@@ -436,7 +453,7 @@ def test_catalog_hidden_facet_active_stays_in_applied(with_plugins, app):
     assert [group["name"] for group in data["groups"]] == ["res_format"]
     assert data["active"] is True
     assert data["applied"] == [
-        {"facet": "odf_series", "label": "Serie", "value": "S1", "display_name": "S1"}
+        {"name": "odf_series", "label": "Serie", "value": "S1", "display": "S1"}
     ]
 
 
@@ -479,10 +496,10 @@ def test_catalog_hidden_resource_license_chip_label(with_plugins, app):
         data = helpers.odf_facet_groups(facets)
     assert data["applied"] == [
         {
-            "facet": "resource_license_it",
+            "name": "resource_license_it",
             "label": "Licenza della risorsa",
             "value": "CC-BY",
-            "display_name": "CC-BY",
+            "display": "CC-BY",
         }
     ]
 
@@ -604,7 +621,7 @@ def test_catalog_view_resolves_cards_facets_and_urls(with_plugins, app):
     assert "res_format=CSV" not in csv["href"]
     shp = [item for item in group["entries"] if item["name"] == "SHP"][0]
     assert "res_format=SHP" in shp["href"]
-    assert any(chip["facet"] == "res_format" for chip in facets_model["applied"])
+    assert any(chip["name"] == "res_format" for chip in facets_model["applied"])
     assert all("remove_href" in chip for chip in facets_model["applied"])
     assert facets_model["current_sort"] == "Ordine alfabetico"
     assert all(sorting["href"] for sorting in facets_model["sortings"])

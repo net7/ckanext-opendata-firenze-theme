@@ -106,9 +106,10 @@ dichiara, il campo non viene mostrato. L'estrazione vive in
 `helpers/separator.py`; il post-processing dell'harvest la persiste (ADR 0015).
 
 **Catalog view** — il modello pronto della pagina catalogo (`odf_catalog_view`):
-faccette con URL risolti, filtri attivi rimovibili, criteri di ordinamento,
-conteggi serie e card già composte. I template del catalogo non leggono più
-direttamente `request.args` o i dict del package.
+faccette con URL risolti, filtri attivi rimovibili con una forma unica per
+faccette e stato vuoto, criteri di ordinamento, conteggi serie e card già
+composte. I template del catalogo non leggono più direttamente `request.args`
+o i dict del package.
 
 **Card model** — il dict che rappresenta una card dataset (`odf_card_model` /
 `odf_card_models`): formati visibili con overflow `+N`, tono geo, badge serie,
