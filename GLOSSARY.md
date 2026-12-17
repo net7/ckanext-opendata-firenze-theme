@@ -47,8 +47,24 @@ dataset corrente con `dct:isVersionOf` (`is_version_of`). Le revisioni non
 compaiono in catalogo e si raggiungono dal pannello della scheda.
 
 **Panel** — riquadro della scheda dataset (metadati, serie/revisioni, risorse,
-API). Il pannello serie/revisioni riceve un contesto già risolto e si limita a
-renderizzarlo.
+API). Il pannello serie/revisioni riceve da `series.odf_series_context` anche i
+modelli pronti `badge` e `panel` (titoli, note, voci, link) e si limita a
+renderizzarli (ADR 0019).
+
+**Backfill runner** — il module `helpers/backfill.py` che esegue un piano di
+backfill con dry-run di default, `--limit`, isolamento degli errori, contatori
+e riepilogo. I planner restano nei moduli di dominio; `cli.py` è l'adapter
+Click/CKAN (ADR 0019).
+
+**Registro navigazione di shell** — il registro statico in
+`helpers/navigation.py` con le voci di header, footer e tab bar (navigazione,
+link istituzionali, legali, social). `odf_site_navigation` risolve label e URL;
+i template iterano le voci (ADR 0019).
+
+**Adapter extras** — `_common.extras_lookup` e `_common.set_extra`: lettura e
+scrittura degli extras con confronto case-insensitive e forma (lista o dict)
+preservata. Mapping, separatore e agenti delegano con politiche di creazione
+esplicite (ADR 0019).
 
 **Blocco della home** — sezione configurabile della homepage (hero, KPI, in
 evidenza, temi, LOD, più consultati, news), con id, ordine, stato, testi e
