@@ -172,7 +172,8 @@ def test_resource_preview_table(with_plugins, with_request_context):
         "url": "/dataset/demo/resource/r1/view/v1",
         "view_type": "datatables_view",
         "kind": "table",
-        "reason": "",
+        "reason": "generic",
+        "wide": True,
     }
 
 
@@ -213,6 +214,7 @@ def test_resource_preview_map(with_plugins, with_request_context):
     )
     assert preview["kind"] == "map"
     assert preview["view_type"] == "geojson_view"
+    assert preview["wide"] is True
 
 
 @pytest.mark.ckan_config("ckan.plugins", PLUGIN)
@@ -223,7 +225,13 @@ def test_resource_preview_csv_without_datastore_explains_why(with_plugins, with_
     preview = helpers.odf_resource_preview(
         PKG, {"id": "r1", "format": "CSV", "datastore_active": False}, []
     )
-    assert preview == {"url": "", "view_type": "", "kind": "table", "reason": "datastore"}
+    assert preview == {
+        "url": "",
+        "view_type": "",
+        "kind": "table",
+        "reason": "datastore",
+        "wide": False,
+    }
 
 
 @pytest.mark.ckan_config("ckan.plugins", PLUGIN)
@@ -278,7 +286,26 @@ def test_resource_preview_skips_broken_datatables_view(with_plugins, with_reques
     )
     assert preview["view_type"] == "image_view"
     assert preview["kind"] == "media"
+    assert preview["wide"] is False
     assert preview["url"] == "/dataset/demo/resource/r1/view/v2"
+
+
+@pytest.mark.ckan_config("ckan.plugins", PLUGIN)
+def test_resource_preview_model_resolves_presentation_facts(with_plugins, with_request_context):
+    """Il modello porta wide e un motivo valido; il JS non ricostruisce la tassonomia."""
+    from ckanext.opendata_firenze_theme import helpers
+
+    cases = [
+        ("CSV", [], "datastore", False, "table"),
+        ("SHP", [], "geo", False, "map"),
+        ("RDF", [], "unsupported", False, "file"),
+    ]
+    for fmt, views, reason, wide, kind in cases:
+        preview = helpers.odf_resource_preview(PKG, {"id": "r1", "format": fmt}, views)
+        assert preview["reason"] == reason
+        assert preview["reason"] in helpers.odf_preview_reasons()
+        assert preview["wide"] is wide
+        assert preview["kind"] == kind
 
 
 @pytest.mark.ckan_config("ckan.plugins", PLUGIN)

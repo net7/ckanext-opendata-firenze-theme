@@ -317,6 +317,7 @@ def test_resource_row_preview_button(with_plugins, with_request_context):
     assert 'data-preview-name="Eventi (CSV)"' in html
     assert 'data-preview-format="CSV"' in html
     assert 'data-preview-kind="table"' in html
+    assert 'data-preview-wide="false"' in html
     assert 'data-preview-reason="datastore"' in html
     assert 'data-preview-full="/dataset/demo/resource/r1"' in html
     # senza JS resta un link valido alla scheda risorsa (progressive enhancement)

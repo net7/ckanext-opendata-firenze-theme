@@ -174,7 +174,7 @@ def _resource_preview(pkg, res, views=None, usable=None):
     """Implementazione di `odf_resource_preview` con viste già risolte opzionali."""
     # Import locale: `map` importa `odf_resource_has_map_view` da questo module,
     # quindi un import a livello di module creerebbe un ciclo.
-    from .map import preview_format_kind, preview_kind, preview_reason
+    from .map import preview_format_kind, preview_kind, preview_reason, preview_wide
 
     if views is None:
         views = _resource_views(res)
@@ -183,12 +183,19 @@ def _resource_preview(pkg, res, views=None, usable=None):
 
     if not usable:
         if views:
-            return {"url": "", "view_type": "", "kind": "table", "reason": "datastore"}
+            return {
+                "url": "",
+                "view_type": "",
+                "kind": "table",
+                "reason": "datastore",
+                "wide": False,
+            }
         return {
             "url": "",
             "view_type": "",
             "kind": preview_format_kind(res),
             "reason": preview_reason(res),
+            "wide": False,
         }
 
     view = usable[0]
@@ -202,11 +209,13 @@ def _resource_preview(pkg, res, views=None, usable=None):
         )
     except Exception:
         url = ""
+    kind = preview_kind(view_type)
     return {
         "url": url,
         "view_type": view_type,
-        "kind": preview_kind(view_type),
-        "reason": "" if url else "generic",
+        "kind": kind,
+        "reason": "generic",
+        "wide": bool(url) and preview_wide(kind),
     }
 
 

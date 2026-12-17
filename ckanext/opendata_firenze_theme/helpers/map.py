@@ -44,6 +44,14 @@ def is_map_view(view_type):
     return (view_type or "").lower() in MAP_VIEW_TYPES
 
 
+PREVIEW_WIDE_KINDS = frozenset(("table", "map", "web", "doc"))
+
+
+def preview_wide(kind):
+    """True se la famiglia di anteprima merita il dialogo largo."""
+    return str(kind or "").lower() in PREVIEW_WIDE_KINDS
+
+
 def preview_kind(view_type):
     """Famiglia della vista: decide il titolo e la larghezza della modale."""
     view_type = (view_type or "").lower()

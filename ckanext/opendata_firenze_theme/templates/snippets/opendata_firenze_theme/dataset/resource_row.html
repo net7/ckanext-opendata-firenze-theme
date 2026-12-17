@@ -19,6 +19,7 @@
         data-preview-geo="{{ 'true' if row.geo else 'false' }}"
         data-preview-view="{{ row.preview.url }}"
         data-preview-kind="{{ row.preview.kind }}"
+        data-preview-wide="{{ 'true' if row.preview.wide else 'false' }}"
         data-preview-reason="{{ row.preview_reason }}"
         data-preview-full="{{ row.href }}"
         data-preview-download="{{ row.download_url }}">{{ _('Vedi anteprima') }}</a>

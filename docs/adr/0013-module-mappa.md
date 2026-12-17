@@ -30,10 +30,12 @@ risorsa da mostrare — ma nessun module lo possedeva.
   (`odf_dataset_map_resource`) e l'ordinamento mappa-prima
   (`odf_views_map_first`).
 - `helpers/map.py` possiede anche la classificazione dell'anteprima
-  (`preview_kind`, `preview_format_kind`, `preview_reason`) e le costanti
-  `TABULAR_FORMATS` / `EXTERNAL_FORMATS`: `helpers/resource.py` delega, così un
-  nuovo formato o viewer non può aggiornare la mappa lasciando indietro la
-  modale.
+  (`preview_kind`, `preview_format_kind`, `preview_reason`, `preview_wide`) e
+  le costanti `TABULAR_FORMATS` / `EXTERNAL_FORMATS`: `helpers/resource.py`
+  delega, così un nuovo formato o viewer non può aggiornare la mappa lasciando
+  indietro la modale. Il modello di `odf_resource_preview` include `wide` e un
+  `reason` valido; `preview.js` non ricostruisce più la tassonomia né il
+  fallback dei motivi.
 - `MAP_VIEW_TYPES` in `constants.py` diventa un elenco esplicito; `VIEW_TITLES`
   resta solo per i titoli dei pannelli.
 - `GENERIC_MAP_VIEW_TYPES` si sposta in `map.py`; `cli.py` lo importa da lì.

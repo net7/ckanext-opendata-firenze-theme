@@ -263,7 +263,8 @@ PREVIEW_BODY = """
         data-preview-geo="false"
         data-preview-view="/vista"
         data-preview-kind="table"
-        data-preview-reason=""
+        data-preview-wide="true"
+        data-preview-reason="generic"
         data-preview-full="/dataset/x"
         data-preview-download="/file.csv">Apri</button>
 <dialog data-rtt-preview-modal>
@@ -299,6 +300,16 @@ def test_preview_modal_opens_and_closes(open_page):
     assert page.get_attribute("[data-rtt-preview-iframe]", "src") is None
     assert page.evaluate(
         "!document.querySelector('[data-rtt-preview-modal]').classList.contains('rtt-modal--wide')"
+    )
+
+
+def test_preview_modal_uses_server_wide_flag(open_page):
+    """Il JS applica `data-preview-wide`, senza dedurre la famiglia dal kind."""
+    body = PREVIEW_BODY.replace('data-preview-kind="table"', 'data-preview-kind="media"')
+    page = open_page(body, scripts=("preview.js",))
+    page.click("[data-rtt-preview]")
+    assert page.evaluate(
+        "document.querySelector('[data-rtt-preview-modal]').classList.contains('rtt-modal--wide')"
     )
 
 
@@ -416,6 +427,7 @@ PREVIEW_REASON_BODY = """
         data-preview-geo="false"
         data-preview-view=""
         data-preview-kind="table"
+        data-preview-wide="false"
         data-preview-reason="datastore"
         data-preview-full="/dataset/x"
         data-preview-download="/file.csv">Apri</button>

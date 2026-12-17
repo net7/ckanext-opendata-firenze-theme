@@ -17,7 +17,6 @@
     var empty = dialog.querySelector("[data-rtt-preview-empty]");
     var download = dialog.querySelector("[data-rtt-preview-download]");
     var full = dialog.querySelector("[data-rtt-preview-full]");
-    var wideKinds = { table: true, map: true, web: true, doc: true };
 
     Array.prototype.forEach.call(
       dialog.querySelectorAll("[data-rtt-preview-close]"),
@@ -52,8 +51,8 @@
           var format = button.getAttribute("data-preview-format") || "";
           var geo = button.getAttribute("data-preview-geo") === "true";
           var view = button.getAttribute("data-preview-view") || "";
-          var kind = button.getAttribute("data-preview-kind") || "file";
-          var reason = button.getAttribute("data-preview-reason") || "generic";
+          var wide = button.getAttribute("data-preview-wide") === "true";
+          var reason = button.getAttribute("data-preview-reason") || "";
           var fullUrl = button.getAttribute("data-preview-full") || "#";
           var downloadUrl = button.getAttribute("data-preview-download") || "";
 
@@ -69,8 +68,8 @@
           if (full) {
             full.setAttribute("href", fullUrl);
           }
-          // Tabelle, mappe e pagine respirano meglio nel dialogo largo.
-          dialog.classList.toggle("rtt-modal--wide", !!view && wideKinds[kind] === true);
+          // Il server decide se il dialogo è largo; qui si applica il fatto risolto.
+          dialog.classList.toggle("rtt-modal--wide", !!view && wide);
           if (download) {
             // Il download è il fallback dello stato vuoto: con una vista
             // l'anteprima basta (il mockup non ha il bottone nel modale).
@@ -95,19 +94,9 @@
             if (empty) {
               empty.hidden = false;
               var messages = empty.querySelectorAll("[data-rtt-preview-reason]");
-              var matched = false;
               Array.prototype.forEach.call(messages, function (message) {
-                var active = message.getAttribute("data-rtt-preview-reason") === reason;
-                message.hidden = !active;
-                matched = matched || active;
+                message.hidden = message.getAttribute("data-rtt-preview-reason") !== reason;
               });
-              if (!matched) {
-                Array.prototype.forEach.call(messages, function (message) {
-                  if (message.getAttribute("data-rtt-preview-reason") === "generic") {
-                    message.hidden = false;
-                  }
-                });
-              }
             }
           }
           dialog.showModal();

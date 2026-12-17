@@ -146,8 +146,9 @@ soltanto i valori.
 
 **Motivo anteprima** — codice che spiega perché una risorsa non ha anteprima
 (`datastore`, `no-view`, `geo`, `external`, `unsupported`, `generic`). La
-decisione e il testo tradotto vivono in `helpers/resource.py` e sono condivisi
-da modale e scheda risorsa.
+decisione, il testo tradotto e il fatto `wide` del dialogo vivono in
+`helpers/resource.py`/`helpers/map.py` e sono condivisi da modale e scheda
+risorsa; il JS applica il modello già risolto.
 
 **Pin e worktree** — le estensioni CKAN sono fissate in `ckan/Dockerfile` e
 lette dalla libreria bash `bin/lib/extensions.sh`; gli script di verifica

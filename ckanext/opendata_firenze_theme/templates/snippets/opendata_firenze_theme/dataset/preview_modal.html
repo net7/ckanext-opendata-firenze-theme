@@ -7,8 +7,8 @@
   Un solo <dialog> per pagina; il link `data-rtt-preview` di ogni riga
   risorsa lo popola via JS (preview.js) con nome, formato e URL della vista.
   Se la risorsa non ha viste si mostra lo stato vuoto con il motivo
-  (`data-preview-reason`) e il download; per tabelle, mappe, pagine e
-  documenti il JS allarga il dialogo (`rtt-modal--wide`).
+  (`data-preview-reason`) e il download; il modello anteprima decide il dialogo
+  largo (`data-preview-wide`), che il JS si limita ad applicare.
 #}
 {% macro preview_reason_text(reason) -%}
 <p class="rtt-body">{{ h.odf_preview_reason_text(reason) }}</p>
