@@ -222,3 +222,28 @@ def test_dataset_facets_adds_theme_groups(with_plugins):
     assert got["publisher_name"] == "Chi pubblica"
     assert got["odf_features"] == "Caratteristiche"
     assert got["odf_series"] == "Serie"
+
+
+@pytest.mark.ckan_config("ckan.plugins", PLUGIN)
+@pytest.mark.usefixtures("with_plugins")
+def test_footer_links_point_to_current_portal(app):
+    """I link istituzionali del footer non sono piu' segnaposto '#'."""
+    body = app.get("/about").body
+    if isinstance(body, bytes):
+        body = body.decode("utf-8")
+    expected = [
+        "https://www.comune.fi.it/",
+        "tel:055055",
+        "https://www.comune.firenze.it/servizi/salute-benessere-e-assistenza/sportelli-al-cittadino-urp",
+        "https://www.comune.fi.it/pagina/amministrazione-trasparente",
+        "https://www.comune.fi.it/pagina/albo-pretorio",
+        "http://www.firenzepatrimoniomondiale.it/",
+        "https://www.comune.fi.it/pagina/firma-digitale-e-posta-elettronica-certificata-pec",
+        "https://www.comune.fi.it/pagina/redazione-web",
+        "https://www.comune.fi.it/pagina/privacy",
+        "https://www.comune.fi.it/pagina/note-legali",
+        "https://form.agid.gov.it/view/c20d41a0-7673-11ef-b27f-2f19d2dc1a81",
+        "https://creativecommons.org/licenses/by/4.0/deed.it",
+    ]
+    for url in expected:
+        assert f'href="{url}"' in body
